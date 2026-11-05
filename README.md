@@ -619,6 +619,9 @@ First, download main firmware and sound-pack. Both files are in every [Release p
 - "**remote-A10001986-Vx.xx.bin**" for A10001986 releases, "**Remote_vX.YY.bin**" for CircuitSetup releases
 - "**sound-pack-rmXX.zip**" for A10001986 releases, "**REMA.bin**" for CircuitSetup releases.
 
+> [!TIP]
+> &#127381; If you want to update several props at a time, you can download all current files from one place: https://all.out-a-ti.me
+
 ### Main firmware
 
 To update the main firmware of your Remote, 
