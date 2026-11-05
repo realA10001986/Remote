@@ -1,4 +1,4 @@
-__Users of mobile devices__: You can easily download the update file(s) from the [Release](https://remote.out-a-ti.me) page, under "Assets".
+__Users of mobile devices__: You can easily download the update file(s) from the [Release](https://remoter.out-a-ti.me) page, under "Assets".
 
 ___
 
