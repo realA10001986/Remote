@@ -32,7 +32,7 @@ Firmware features:
 - Movie-accurate sound effects
 - Eight optional "[User Buttons](#user-buttons)" for playback of user-provided sound effects and/or sending user-configurable [Home Assistant/MQTT](#home-assistant--mqtt) messages
 - [Music player](#the-music-player): Play mp3 files located on an SD card, controlled by the _O.O_/_RESET_ buttons or [Time Circuits Display](https://circuitsetup.us/product/complete-time-circuits-display-kit/) keypad via BTTFN
-- Advanced network-accessible [Config Portal](#the-config-portal) for setup (http://dtmremote.local)
+- Advanced network-accessible [Web Portal](#the-web-portal) for setup (http://dtmremote.local)
 - [Home Assistant](#home-assistant--mqtt) (MQTT) support
 - Smart battery monitoring for certain LiPo batteries (requires Control Board 1.6M or >= 1.7)
 - Built-in OTA installer for firmware updates and custom audio files
@@ -48,17 +48,17 @@ For information on updating the firmware of your Remote, see [here](#firmware-in
 
 >SD/SDHC/SDXC cards up to 32GB are supported. The card needs to be FAT32-formatted (not exFAT). Transcend, Sandisk Industrial and Ultra, Verbatim Premium and Samsung Pro Endurance SDHC cards usually work fine. Some SD cards might not be recognized due to off-specs initialization quirks. SDUC cards are not supported.
 
-The second step is to establish access to the Remote's configuration website ("Config Portal") in order to configure your device:
+The second step is to establish access to the Remote's configuration website ("Web Portal") in order to configure your device:
 
 - Power up your Remote and wait a few seconds.
 - Connect your computer or handheld device to the WiFi network "REM-AP".
-- Navigate your browser to http://dtmremote.local or http://192.168.4.1 to enter the Config Portal.
+- Navigate your browser to http://dtmremote.local or http://192.168.4.1 to enter the Web Portal.
 
 ### Connecting to a WiFi network
 
 Your Remote knows two ways of WiFi operation: Either it creates its own WiFi network or it connects to a pre-existing WiFi network.
 
-As long as your Remote is unconfigured, it creates its own WiFi network named "REM-AP". This mode of operation is called "**Access point mode**" or **"AP-mode"**. In this mode, computers/handhelds can connect to your Remote in order to access the Config Portal, but ways of communication end right here. There is no inter-prop-communication ([BTTFN](#bttf-network-bttfn)) and no [HA/MQTT](#home-assistant--mqtt).
+As long as your Remote is unconfigured, it creates its own WiFi network named "REM-AP". This mode of operation is called "**Access point mode**" or **"AP-mode"**. In this mode, computers/handhelds can connect to your Remote in order to access the Web Portal, but ways of communication end right here. There is no inter-prop-communication ([BTTFN](#bttf-network-bttfn)) and no [HA/MQTT](#home-assistant--mqtt).
 
 ![APmode](img/apmode.png)
 
@@ -69,7 +69,7 @@ It is ok to leave it in AP-mode, predominantly if used stand-alone. To keep oper
 
 >Please do not leave computers/handhelds permanently connected to the Remote in AP-mode. These devices might think they are connected to the internet and therefore hammer your Remote with DNS and HTTP requests which might lead to disruptions.
 
->If you wish for your device to remain in AP-mode, please select a suitable WiFi channel on the Config Portal's "WiFi Configuration" page. See [here](#-wifi-channel).
+>If you wish for your device to remain in AP-mode, please select a suitable WiFi channel on the Web Portal's "WiFi Configuration" page. See [here](#-wifi-channel).
 
 > In AP-mode, the SID can switch off WiFi to save power. See [here](#wifi-power-saving-features).
 
@@ -113,22 +113,22 @@ If you have a TCD, you can connect your Remote to the TCD's own WiFi network:
 
 This setup is meant for cars, but suitable for any place with no WiFi network. See [here](#car-setup) for details.
 
-After completing WiFi setup, your Remote is ready for use; you can also continue configuring it to your personal preferences through the Config Portal.
+After completing WiFi setup, your Remote is ready for use; you can also continue configuring it to your personal preferences through the Web Portal.
 
-## The Config Portal
+## The Web Portal
 
-The "Config Portal" is the Remote's configuration web site. 
+The "Web Portal" is the Remote's configuration web site. 
 
-| ![The Config Portal](img/cpm.png) |
+| ![The Web Portal](img/cpm.png) |
 |:--:| 
-| *The Config Portal's main page* |
+| *The Web Portal's main page* |
 
 It can be accessed as follows:
 
 #### If Remote is in AP mode
 
 - Connect your computer or handheld device to the WiFi network "REM-AP".
-- Navigate your browser to http://dtmremote.local or http://192.168.4.1 to enter the Config Portal.
+- Navigate your browser to http://dtmremote.local or http://192.168.4.1 to enter the Web Portal.
 - (For proper operation, please disconnect your computer or handheld from REM-AP when you are done with configuring your Remote. These devices can cause high network traffic, resulting in severe performance penalties.)
 
 #### If Remote is connected to a WiFi network
@@ -136,9 +136,9 @@ It can be accessed as follows:
 - Connect your handheld/computer to the same (WiFi) network to which your Remote is connected.
 - Navigate your browser to http://dtmremote.local   <details><summary>More...</summary>
 
-  >Accessing the Config Portal through this address requires the operating system of your handheld/computer to support Bonjour/mDNS: Windows 10 version TH2     (1511) [other sources say 1703] and later, Android 13 and later; MacOS and iOS since the dawn of time.
+  >Accessing the Web Portal through this address requires the operating system of your handheld/computer to support Bonjour/mDNS: Windows 10 version TH2     (1511) [other sources say 1703] and later, Android 13 and later; MacOS and iOS since the dawn of time.
 
-  >If connecting to http://dtmremote.local fails due to a name resolution error, you need to find out the Remote's IP address: Power up and fake-power-up the Remote and hold the _Calibration_ button for 2 seconds. The Remote will display its current IP address (a. - b. - c. - d). Then, on your handheld or computer, navigate to http://a.b.c.d (a.b.c.d being the IP address as displayed on the Remote) in order to enter the Config Portal.</details>
+  >If connecting to http://dtmremote.local fails due to a name resolution error, you need to find out the Remote's IP address: Power up and fake-power-up the Remote and hold the _Calibration_ button for 2 seconds. The Remote will display its current IP address (a. - b. - c. - d). Then, on your handheld or computer, navigate to http://a.b.c.d (a.b.c.d being the IP address as displayed on the Remote) in order to enter the Web Portal.</details>
 
 In the main menu, click on "Settings" to configure your Remote. 
 
@@ -146,7 +146,7 @@ In the main menu, click on "Settings" to configure your Remote.
 |:--:| 
 | *Click for full screenshot* |
 
-A full reference of the Config Portal is [here](#appendix-a-the-config-portal).
+A full reference of the Web Portal is [here](#appendix-a-the-web-portal).
 
 ## Basic Operation
 
@@ -158,7 +158,7 @@ The Remote can be operated stand-alone, but is really meant to be (wirelessly) c
 
 After fake-power-on, the Remote's throttle controls the speed displayed on the TCD's Speedo.
 
-For acceleration, there are two modes: Linear mode and "movie mode". In linear mode, acceleration is even over the entire range of 0 to 88mph. In "movie mode", the Remote (mostly) accelerates in the same pace as shown in the movie. In this mode, acceleration becomes slower at higher speeds. The mode can be selected in the Config Portal.
+For acceleration, there are two modes: Linear mode and "movie mode". In linear mode, acceleration is even over the entire range of 0 to 88mph. In "movie mode", the Remote (mostly) accelerates in the same pace as shown in the movie. In this mode, acceleration becomes slower at higher speeds. The mode can be selected in the Web Portal.
 
 When the remote hits 88.0mph, the TCD triggers a BTFN-wide time travel; all connected props will play a synchronized time travel sequence. If operated stand-alone, a time travel sequence will be played on the Remote.
 
@@ -239,7 +239,7 @@ Sound playback is mapped as follows:
   <tr><td>Button 8</td><td>Play "<a href="#additional-custom-sounds">key8.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key8l.mp3</a>"</td></tr>
 </table>
 
-If a "button" is configured as a maintained switch in the Config Portal, keyX will be played on every flip (ON->OFF, OFF->ON) by default. If the option **_Maintained: Audio on ON only_** is checked for a switch, keyX will only be played when the switch is brought into ON position. This is especially useful for three-position switches where each of the "ON" positions is wired to a different "Button" on the Control Board. Note that maintained switches cannot trigger play-back of keyXl.
+If a "button" is configured as a maintained switch in the Web Portal, keyX will be played on every flip (ON->OFF, OFF->ON) by default. If the option **_Maintained: Audio on ON only_** is checked for a switch, keyX will only be played when the switch is brought into ON position. This is especially useful for three-position switches where each of the "ON" positions is wired to a different "Button" on the Control Board. Note that maintained switches cannot trigger play-back of keyXl.
 
 If the button/switch is pressed/flipped while audio from a previous press/flip of the same button/switch is still playing, play-back will be stopped.
  
@@ -267,9 +267,9 @@ Those files are not provided here. You can use any mp3, with a bitrate of 128kpb
 
 ### Installing Custom & Replacement Audio Files
 
-Replacements and custom sounds can either be uploaded through the Config Portal or copied to the SD card’s root folder using a computer.
+Replacements and custom sounds can either be uploaded through the Web Portal or copied to the SD card’s root folder using a computer.
 
-Uploading through the Config Portal works exactly like [installing the sound-pack](#sound-pack-installation); on the main menu, click "Update & Upload". Afterwards choose one or more mp3 files to upload using the bottom file selector, and click "UPLOAD". The firmware will store the uploaded mp3 files on the SD card.
+Uploading through the Web Portal works exactly like [installing the sound-pack](#sound-pack-installation); on the main menu, click "Update & Upload". Afterwards choose one or more mp3 files to upload using the bottom file selector, and click "UPLOAD". The firmware will store the uploaded mp3 files on the SD card.
 
 To delete a file from the SD card, upload a file whose name is prefixed with "delete-". For example: To delete "key3.mp3" from the SD card, upload a file named "delete-key3.mp3"; the file's contents does not matter, so it's easiest to use a newly created empty file. The firmware detects the "delete-" part and, instead of storing the uploaded file, it throws it away and deletes "key3.mp3" from the SD card.
 
@@ -286,7 +286,7 @@ The firmware contains a simple music player to play mp3 files located on the SD 
 > [!NOTE]
 > The maximum mp3 bitrate is __128kpbs__. The free [Adapter&#10548;](https://macroplant.com/adapter/audio-converter) tool can re-encode your mp3 files in batches.
 
-To be recognized, your mp3 files need to be organized in music folders named *music0* through *music9*. The folder number is 0 by default, i.e. the player starts searching for music in folder *music0*. The folder number can be changed in the Config Portal ("Settings") or through the TCD keypad (```705x```) or HA/MQTT (```MP_FOLDER_x```).
+To be recognized, your mp3 files need to be organized in music folders named *music0* through *music9*. The folder number is 0 by default, i.e. the player starts searching for music in folder *music0*. The folder number can be changed in the Web Portal ("Settings") or through the TCD keypad (```705x```) or HA/MQTT (```MP_FOLDER_x```).
 
 The names of the audio files must only consist of three-digit numbers, starting at 000.mp3, in consecutive order. No numbers should be left out. Each folder can hold up to 1000 files (000.mp3-999.mp3). 
 
@@ -304,7 +304,7 @@ While the music player is playing music, other sound effects might be disabled/m
 
 ## Battery Monitoring
 
-If a suitable control board is in use, and battery warnings are enabled in the Config Portal, battery state can be monitored, and a warning is issued when the battery is low.
+If a suitable control board is in use, and battery warnings are enabled in the Web Portal, battery state can be monitored, and a warning is issued when the battery is low.
 
 Monitoring works through the [_Calibration_ button](#calibration) and the TCD (```7091```/```7092```).
 
@@ -340,7 +340,7 @@ BTTFN requires the props all to be connected to the same network, such as, for e
 
 </details>
 
-To connect your Remote to the TCD, just enter the TCD's hostname - usually "timecircuits" - in the **_Hostname of TCD_** field in the Remote's Config Portal. On the TCD, no special configuration is required apart from permitting remote control through keypad command 993.
+To connect your Remote to the TCD, just enter the TCD's hostname - usually "timecircuits" - in the **_Hostname of TCD_** field in the Remote's Web Portal. On the TCD, no special configuration is required apart from permitting remote control through keypad command 993.
   
 Afterwards, the Remote and the TCD can communicate wirelessly and 
 - the TCD's speed control is done by the Remote,
@@ -506,7 +506,7 @@ From now on, whenever you flip the Fake-Power switch on the Remote, the TCD will
 
 To release Fake-Power control, hold _RESET_ when Fake-Power on the Remote is off.
 
-If the option "Fake-Power controls TCD Fake-Power" is checked in the Config Portal, the Remote will take over Fake-Power control from the TCD at its startup, ie there is no need to initially press _O.O_.
+If the option "Fake-Power controls TCD Fake-Power" is checked in the Web Portal, the Remote will take over Fake-Power control from the TCD at its startup, ie there is no need to initially press _O.O_.
 
 Remarks:
 - Buttons _O.O_/_RESET_ need to configured for this function, see [here](#-holding-ooreset-when-fake-power-off).
@@ -522,9 +522,9 @@ The Remote supports MQTT protocol versions 3.1.1 and 5.0.
 
 ### Send messages through User Buttons
 
-In the Config Portal, you can configure MQTT topics and messages for "on" and/or "off" for each of the eight User buttons/switches. This allows for arbitrary functions in your Home Assistant/MQTT realm. You could switch HA-integrated lights on or off or send ```TIMETRAVEL``` to your [Time Circuits Display](https://tcd.out-a-ti.me) (bttf/tcd/cmd) or ```REFILL``` to your [Dash Gauges](https://dg.out-a-ti.me) (bttf/dg/cmd).
+In the Web Portal, you can configure MQTT topics and messages for "on" and/or "off" for each of the eight User buttons/switches. This allows for arbitrary functions in your Home Assistant/MQTT realm. You could switch HA-integrated lights on or off or send ```TIMETRAVEL``` to your [Time Circuits Display](https://tcd.out-a-ti.me) (bttf/tcd/cmd) or ```REFILL``` to your [Dash Gauges](https://dg.out-a-ti.me) (bttf/dg/cmd).
 
-The "on" message will be sent when a button has been pressed, the "off" message when it has been released. In case of a button being configured as a maintained switch in the Config Portal, the "on" message will be sent when the switch is closed, the "off" message when it is opened.
+The "on" message will be sent when a button has been pressed, the "off" message when it has been released. In case of a button being configured as a maintained switch in the Web Portal, the "on" message will be sent when the switch is closed, the "off" message when it is opened.
 
 For a video how this works, see [here](https://youtu.be/SbuL2Bv5uqA?si=R54H7ocUr2Q1ZDAc).
 
@@ -565,7 +565,7 @@ MQTT requires a "broker" such as [mosquitto](https://mosquitto.org/), [Cassandan
 
 ![STAmode-mqtt](img/stamode-mqtt.png)
 
-The broker's address needs to be configured in the Config Portal. It can be specified by either domain or IP (IP preferred). The default port is 1883. If a different port is to be used, append a ":" followed by the port number to the domain/IP, such as "192.168.1.5:1884". 
+The broker's address needs to be configured in the Web Portal. It can be specified by either domain or IP (IP preferred). The default port is 1883. If a different port is to be used, append a ":" followed by the port number to the domain/IP, such as "192.168.1.5:1884". 
 
 If your broker supports protocol version 3.1.1, stick with 3.1.1. Version 5.0 has no advantages, but more overhead.
 
@@ -589,21 +589,21 @@ This configuration can easily be achieved by putting both the TCD and the Remote
 #### Remote
 
 One-time configuration steps:
-- Enter the Config Portal on the Remote, click on *Settings* and check that the hostname of the TCD (usually "timecircuits") is present in the  **_Hostname of TCD_** under *Wireless communication (BTTF-Network)* settings.
+- Enter the Web Portal on the Remote, click on *Settings* and check that the hostname of the TCD (usually "timecircuits") is present in the  **_Hostname of TCD_** under *Wireless communication (BTTF-Network)* settings.
 - Furthermore, on the *WiFi Configuration* page, check that the TCD's WiFi network name (SSID; usually "TCD-AP") and password (if the TCD is configured with a password) are present under *Car mode settings*.
 
 If everything is in place, you can enable Car mode on the Remote by holding the _Calibration_ button for 6 seconds (until a triple-beep is emitted). The Remote will reboot and attempt to connect to the TCD's AP.
 
 You can switch between your "normal" (home, iPhone, ..) WiFi connection and Car mode by holding the _Calibration_ button for 6 seconds. This works in both fake-power on and off states.
 
-To access the Remote's Config Portal in Car mode, connect your handheld or computer to the TCD's WiFi network ("TCD-AP"), and direct your browser to http://dtmremote.local.
+To access the Remote's Web Portal in Car mode, connect your handheld or computer to the TCD's WiFi network ("TCD-AP"), and direct your browser to http://dtmremote.local.
 
   ><details><summary>If that fails...</summary>
   >If connecting to http://dtmremote.local fails due to a name resolution error, go to the TCD's keypad menu, navigate to "BTTFN CLIENTS", and look for the Remote's IP address there; then direct your browser to that IP by using the URL http://a.b.c.d (a-d being the IP address displayed on the TCD display)</details>
 
 ## WiFi Power Saving Features
 
-In AP-mode (ie when the device acts as an access point), WiFi can [only be used for the Config Portal](#connecting-to-a-wifi-network). Since changing settings in the Config Portal isn't something done on a regular basis, the Remote can switch off WiFi in AP-mode after a configurable period of time in order to save battery power.
+In AP-mode (ie when the device acts as an access point), WiFi can [only be used for the Web Portal](#connecting-to-a-wifi-network). Since changing settings in the Web Portal isn't something done on a regular basis, the Remote can switch off WiFi in AP-mode after a configurable period of time in order to save battery power.
 
 To enable this power-saving feature, navigate to the "WiFi Configuration" page and enter into the field **_Power save timer_** in the "Settings for AP-mode" section the number of minutes that need to elapse from (real-)power-on until WiFi is supposed to be switched off. Anything between 10 and 99 minutes is allowed. Entering 0 disables this feature.
 
@@ -625,7 +625,7 @@ First, download main firmware and sound-pack. Both files are in every [Release p
 ### Main firmware
 
 To update the main firmware of your Remote, 
-- enter the [Config Portal](#the-config-portal),
+- enter the [Web Portal](#the-web-portal),
 - click on "Update & Upload",
 - select the downloaded main firmware file in the _top_ file selector, and
 - click on *Update*.
@@ -637,13 +637,13 @@ If you are using a fresh ESP32, please go <a href="https://install.out-a-ti.me">
 
 ### Sound-pack installation
 
-After updating the main firmware, there will be a notification on the Config Portal (and the Remote will briefly display "INS"-"SND"-"PCK" at startup) when/if the sound-pack also needs to be updated. 
+After updating the main firmware, there will be a notification on the Web Portal (and the Remote will briefly display "INS"-"SND"-"PCK" at startup) when/if the sound-pack also needs to be updated. 
 
 _Installing the sound-pack requires an [SD card](#initial-configuration)._
 
 To update the sound-pack of your Remote, 
 - (if the sound-pack is a zip file, extract it. It contains one file named REMA.bin)
-- enter the [Config Portal](#the-config-portal),
+- enter the [Web Portal](#the-web-portal),
 - click on "Update & Upload",
 - select the REMA.bin file in the _bottom_ file selector, and
 - click on *Upload*. 
@@ -682,7 +682,7 @@ Since any configured WiFi connection is deleted as well, the Remote will reboot 
 
 ---
 
-## Appendix A: The Config Portal
+## Appendix A: The Web Portal
 
 ### Main page
 
@@ -745,7 +745,7 @@ If you want to enter Car mode immediately after saving your settings, check **_E
 
 ##### &#9193; Hostname
 
-The device's hostname in the WiFi network. Defaults to 'dtmremote'. This also is the domain name at which the Config Portal is accessible from a browser in the same local network. The URL of the Config Portal then is http://<i>hostname</i>.local (the default is http://dtmremote.local)
+The device's hostname in the WiFi network. Defaults to 'dtmremote'. This also is the domain name at which the Web Portal is accessible from a browser in the same local network. The URL of the Web Portal then is http://<i>hostname</i>.local (the default is http://dtmremote.local)
 
 If you have more than one Remote in your local network, please give them unique hostnames.
 
@@ -876,9 +876,9 @@ _Please leave this option checked. It is safe to have this option checked even w
 If this is checked, some settings are stored on the SD card. This helps to minimize write operations to the internal flash memory and to prolong the lifetime of your Remote. Apart from Flash Wear, there is another reason for using an SD card for settings: The Remote needs to save data from time to time. Writing data to internal flash memory can cause delays of up to 1.5 seconds, which interrupt sound playback and have other undesired effects.
 
 If you want copy settings from one SD card to another, do as follows:
-- With the old SD card still in the slot, enter the Config Portal, turn off _Save secondary settings on SD_, and click "SAVE".
+- With the old SD card still in the slot, enter the Web Portal, turn off _Save secondary settings on SD_, and click "SAVE".
 - After the Remote has rebooted, power down, and swap the SD card for your new one.
-- Power-up the Remote, enter the Config Portal, re-enable _Save secondary settings on SD_, and click "SAVE".
+- Power-up the Remote, enter the Web Portal, re-enable _Save secondary settings on SD_, and click "SAVE".
 
 #### <ins>Button assignment settings</ins>
 
