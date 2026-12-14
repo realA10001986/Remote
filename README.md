@@ -32,7 +32,7 @@ Firmware features:
 - Movie-accurate sound effects
 - Eight optional "[User Buttons](#user-buttons)" for playback of user-provided sound effects and/or sending user-configurable [Home Assistant/MQTT](#home-assistant--mqtt) messages
 - [Music player](#the-music-player): Play mp3 files located on an SD card, controlled by the _O.O_/_RESET_ buttons or [Time Circuits Display](https://circuitsetup.us/product/complete-time-circuits-display-kit/) keypad via BTTFN
-- Advanced network-accessible [Web Portal](#the-web-portal) for setup (http://dtmremote.local)
+- Advanced network-accessible [Web Portal](#the-web-portal) for <!--remote control and-->setup (http://dtmremote.local)
 - [Home Assistant](#home-assistant--mqtt) (MQTT) support
 - Smart battery monitoring for certain LiPo batteries (requires Control Board 1.6M or >= 1.7)
 - Built-in OTA installer for firmware updates and custom audio files
@@ -117,7 +117,7 @@ After completing WiFi setup, your Remote is ready for use; you can also continue
 
 ## The Web Portal
 
-The "Web Portal" is the Remote's configuration web site. 
+The "Web Portal" is the Remote's configuration web site. <!-- It features a Dash Board for remote control and provides pages to configure your Remote. -->
 
 | ![The Web Portal](img/cpm.png) |
 |:--:| 
@@ -314,6 +314,18 @@ The "low battery" warning is given as follows:
 - If the Futaba's battery level meter is connected and enabled, it is switched off (= it reads 0).
 - If the Futaba's original power LED is connected and enabled, it blinks.
 - If the power LED is disabled, depending on fake power, either "BAT" is displayed periodically or the display blinks periodically.
+
+<!--
+## The Dash Board
+
+The Dash Board is a page on the Web Portal that allows controlling some of the Remote's features, such as switching various display options and selecting modes of operations, controlling the music player, and more.
+
+...Pic...
+
+Remarks:
+- A red "X" after clicking a button means a feature is unavailable at the time or the action failed.
+- If you see a padlock and a "reload" symbol, the Dash Board is locked and you need to reload the page in order to unlock it. 
+-->
 
 ## Connecting a Time Circuits Display
 
@@ -613,6 +625,21 @@ After WiFi has been switched off due to timer expiration, and the option **_Re-e
 
 ## Firmware Installation / Firmware Update
 
+<!--The firmware update process consists of uploading a file through the Web Portal. The following instructions apply if your Remote is running 2.01 or later. If your current firmware version is below 2.01, please see [here]() on update instructions.
+
+First, download the firmware file. It is contained in every [Release package](https://github.com/realA10001986/Remote/releases/latest) as an "Asset" and named 
+- "**remote-Vx.xxx-XXXX.bin**" for A10001986 releases, 
+- "**Remote_vX.YY.bin**" for CircuitSetup releases.
+
+> [!TIP]
+> If you want to update several props at a time, you can download all current firmwares from one place: https://all.out-a-ti.me
+
+To update the firmware of your Remote
+- enter the [Web Portal](#the-web-portal),
+- click on "Update & Upload",
+- select the downloaded firmware file in the _top_ file selector, and
+- click on *Update*.
+-->
 The firmware consists of two parts: The main firmware, and a sound-pack.
 
 First, download main firmware and sound-pack. Both files are in every [Release package](https://github.com/realA10001986/Remote/releases/latest), and named
@@ -685,6 +712,11 @@ Since any configured WiFi connection is deleted as well, the Remote will reboot 
 ## Appendix A: The Web Portal
 
 ### Main page
+<!--
+##### &#9193; Dash Board
+
+This enters the [Dash Board](#the-dash-board).
+-->
 
 ##### &#9193; WiFi Configuration
 
@@ -984,6 +1016,36 @@ The MQTT topic for on/off messages. Nothing is published/sent if the topic is em
 The MQTT message to publish to the button's topic when a button is pressed/released (or in case of a maintained switch: when the switch is put in "on"/"off" position). If a field is empty, nothing is published/sent.
 
 ---
+
+<!--
+## Appendix B: Firmware Updates for Old Versions
+
+Prior to version 2.01, the firmware consisted of two parts: The main firmware and a sound-pack.
+
+In order to update a Remote with a firmware version below 2.01, these two files are provided in the install/split/ folder and named
+- "**remote-FW-Vx.xxx-XXXX.bin**" and
+- "**REMA-RMxx.bin**".
+
+### Main firmware
+
+To update the main firmware of your Remote  
+- enter the [Web Portal](#the-web-portal),
+- click on "Update & Upload",
+- select the downloaded main firmware file in the _top_ file selector, and
+- click on *Update*. 
+
+### Sound-pack
+
+After updating the main firmware, the sound-pack needs to be uploaded.
+
+_Installing/updating the sound-pack requires an [SD card](#initial-configuration)._
+
+To update the sound-pack of your Remote 
+- enter the [Web Portal](#the-web-portal),
+- click on "Update & Upload",
+- select the REMA-RMxx.bin file in the _top_ file selector, and
+- click on *Update*. 
+-->
 
 ## Appendix B: Display messages
 
