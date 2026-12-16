@@ -42,6 +42,19 @@ Firmware features:
 
 For information on updating the firmware of your Remote, see [here](#firmware-installation--firmware-update).
 
+<!--
+#### What's new in version 2.01?
+- A new feature of the Web Portal named "[Dash Board](#the-dash-board)" for remote controlling the Remote is introduced.
+- Support for TCD "Dialogs" was added.
+- The [calibration procedure](#calibration) was simplified
+- In stand-alone mode (when not connected to a TCD), the Remote can now publish MQTT messages on time travel and re-entry.
+- The WiFi Configuration page was re-arranged for a better user experience.
+- A precedure to reset settings to [factory defaults](#factory-reset) was added.
+- Future firmware updates can be done through SD card, without WiFi.
+- Sound-pack uploads are done through the _top_ file selector on the "Update & Upload" page, and no longer through the bottom one. The bottom one is for custom mp3 file upload only.
+- **Future firmware updates may only consist of one single file instead of "main firmware" plus "sound-pack". Firmware updates will require an SD card. In order to update to versions beyond 2.01, version 2.01 must be installed first.**
+-->
+
 ## Initial Configuration
 
 **Some key features of your Remote require an SD card.** The first step is therefore to put a **good-quality** ("endurance", "industrial", "long life", ...) **microSD card into the card slot**. The SD card can, of course, carry your custom [sound](#sound-substitution) and [music](#the-music-player) files, but should otherwise be empty, and must be inserted before powering up the Remote. It is not recognized if inserted while the Remote is running. Furthermore, do not remove the SD card while the Remote is powered.
@@ -191,6 +204,16 @@ _Stop_ must be a maintained contact.
 </table>
 
 (* Board version 1.6M or >= 1.7 required; LiPo battery must be properly connected to battery monitor input; battery charge percentage and time-to-empty shown alternately)
+
+<!--
+The throttle of the Remote needs calibration:
+
+- Put the _ON/OFF_ switch in "OFF" position.
+- Hold the _Calibration_ button for >= 2 seconds until a double-beep is emitted. Release _Calibration_ button. The display will briefly show "CAL", and then the position of the lever to calibrate.
+- Put the throttle lever in neutral (center) position, press _Calibration_.
+- Push the throttle to the up-most position, press _Calibration_.
+- Pull the throttle lever to the bottom-most position, press _Calibration_.
+-->
 
 The throttle of the Remote needs calibration:
 
@@ -625,7 +648,7 @@ After WiFi has been switched off due to timer expiration, and the option **_Re-e
 
 ## Firmware Installation / Firmware Update
 
-<!--The firmware update process consists of uploading a file through the Web Portal. The following instructions apply if your Remote is running 2.01 or later. If your current firmware version is below 2.01, please see [here]() on update instructions.
+<!--(for 2.02) The firmware update process consists of uploading a file through the Web Portal. The following instructions apply if your Remote is running 2.01 or later. If your current firmware version is below 2.01, please see [here]() on update instructions.
 
 First, download the firmware file. It is contained in every [Release package](https://github.com/realA10001986/Remote/releases/latest) as an "Asset" and named 
 - "**remote-Vx.xxx-XXXX.bin**" for A10001986 releases, 
@@ -643,8 +666,8 @@ To update the firmware of your Remote
 The firmware consists of two parts: The main firmware, and a sound-pack.
 
 First, download main firmware and sound-pack. Both files are in every [Release package](https://github.com/realA10001986/Remote/releases/latest), and named
-- "**remote-A10001986-Vx.xx.bin**" for A10001986 releases, "**Remote_vX.YY.bin**" for CircuitSetup releases
-- "**sound-pack-rmXX.zip**" for A10001986 releases, "**REMA.bin**" for CircuitSetup releases.
+- "**remote-A10001986-Vx.xx.bin**" <!-- -->for A10001986 releases, "**Remote_vX.YY.bin**" for CircuitSetup releases
+- "**sound-pack-rmXX.zip**" for <!-- REMA-RMxx.bin -->A10001986 releases, "**REMA.bin**" for CircuitSetup releases.
 
 > [!TIP]
 > &#127381; If you want to update several props at a time, you can download all current firmwares from one place: https://all.out-a-ti.me
@@ -664,16 +687,16 @@ If you are using a fresh ESP32, please go <a href="https://install.out-a-ti.me">
 
 ### Sound-pack installation
 
-After updating the main firmware, there will be a notification on the Web Portal (and the Remote will briefly display "INS"-"SND"-"PCK" at startup) when/if the sound-pack also needs to be updated. 
+After updating the main firmware, the sound-pack needs to be installed. 
 
 _Installing the sound-pack requires an [SD card](#initial-configuration)._
 
 To update the sound-pack of your Remote, 
-- (if the sound-pack is a zip file, extract it. It contains one file named REMA.bin)
+- (if the sound-pack is a zip file, extract it. It contains one file named REMA.bin) <!-- delete -->
 - enter the [Web Portal](#the-web-portal),
 - click on "Update & Upload",
-- select the REMA.bin file in the _bottom_ file selector, and
-- click on *Upload*. 
+- select the REMA.bin <!-- REMA-RMxx.bin --> file in the _bottom_ <!-- top -->file selector, and
+- click on *Upload*. <!-- Update -->
 
 <details>
 <summary>Alternative way</summary>
@@ -681,6 +704,7 @@ To update the sound-pack of your Remote,
 Alternatively, you can install the sound-pack the following way:
 <ul>
 <li>Using a computer, copy "REMA.bin" to the root directory of a FAT32 formatted SD card;</li>
+<!--<li>Using a computer, copy "REMA-RMxx.bin" to a FAT32 formatted SD card and rename it to "REMA.bin"</li> -->
 <li>power down the Remote,</li>
 <li>insert this SD card into the slot and</li>
 <li>power up the Remote; the sound-pack will be installed automatically.</li>
@@ -691,7 +715,7 @@ Alternatively, you can install the sound-pack the following way:
 ## Factory Reset
 
 To reset your Remote to factory default settings, 
-- power-down the device,
+- power-down the device (real power, not fake power),
 - press the _Calibration_ button and keep it pressed,
 - power-up the device,
 - wait until the display shows an animation,
@@ -1014,6 +1038,22 @@ The MQTT topic for on/off messages. Nothing is published/sent if the topic is em
 ##### &#9193; Button x message on ON/OFF
 
 The MQTT message to publish to the button's topic when a button is pressed/released (or in case of a maintained switch: when the switch is put in "on"/"off" position). If a field is empty, nothing is published/sent.
+
+<!--
+#### Events only published in stand-alone mode
+
+##### &#9193; Topic for time travel events
+
+In stand-alone operation, ie when not connected to a TCD, the Remote can send MQTT messages on time travel and re-entry. This field defines the MQTT _topic_ to send those messages to. If left empty, no messages are sent.
+
+##### &#9193; Message for time travel start
+
+This defines the MQTT _message_ to send on time travel start.
+
+##### &#9193; Message for re-entry
+
+This defines the MQTT _message_ to send on re-entry, ie the end of a time travel sequence.
+-->
 
 ---
 
