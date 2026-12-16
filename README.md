@@ -242,7 +242,7 @@ When fake power is off, the buttons are used to set up audio volume and display 
   <tr><td>Button <i>RESET</i></td><td>Volume down</td><td>Brightness down<br>or<br>Release TCD Fake-Power control</td></tr>
 </table>
 
-[Here](https://github.com/real/Remote/blob/main/CheatSheet.pdf) is a cheat sheet for printing or screen-use.
+[Here](https://github.com/realA10001986/Remote/blob/master/CheatSheet.pdf) is a cheat sheet for printing or screen-use.
 
 ### User Buttons
 
@@ -650,7 +650,7 @@ After WiFi has been switched off due to timer expiration, and the option **_Re-e
 
 <!--(for 2.02) The firmware update process consists of uploading a file through the Web Portal. The following instructions apply if your Remote is running 2.01 or later. If your current firmware version is below 2.01, please see [here]() on update instructions.
 
-First, download the firmware file. It is contained in every [Release package](https://github.com/real/Remote/releases/latest) as an "Asset" and named 
+First, download the firmware file. It is contained in every [Release package](https://github.com/realA10001986/Remote/releases/latest) as an "Asset" and named 
 - "**remote-Vx.xxx-XXXX.bin**" for  releases, 
 - "**Remote_vX.YY.bin**" for CircuitSetup releases.
 
@@ -682,7 +682,7 @@ To update the main firmware of your Remote,
   
 <details>
 <summary>Installing on a fresh ESP32...</summary>
-If you are using a fresh ESP32, please go <a href="https://install.out-a-ti.me">here</a> and follow the instructions, or - if you are a nerd and want to deal with source code, compilers'n'stuff - see <a href="https://github.com/realA10001986/Remote/blob/main/remote/remote.ino">remote.ino</a> for detailed build and upload information.
+If you are using a fresh ESP32, please go <a href="https://install.out-a-ti.me">here</a> and follow the instructions, or - if you are a nerd and want to deal with source code, compilers'n'stuff - see <a href="https://github.com/realA10001986/Remote/blob/master/remote/remote.ino">remote.ino</a> for detailed build and upload information.
 </details>
 
 ### Sound-pack installation
