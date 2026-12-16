@@ -43,7 +43,7 @@ Firmware features:
 For information on updating the firmware of your Remote, see [here](#firmware-installation--firmware-update).
 
 <!--
-#### What's new in version 2.01?
+#### What's new in version 2.01?  ***ATTN "Button"->"Switch"!
 - A new feature of the Web Portal named "[Dash Board](#the-dash-board)" for remote controlling the Remote is introduced.
 - Support for TCD "Dialogs" was added.
 - The [calibration procedure](#calibration) was simplified
