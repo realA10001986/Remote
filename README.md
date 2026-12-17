@@ -246,9 +246,13 @@ When fake power is off, the buttons are used to set up audio volume and display 
 
 ### User Switches
 
-These switches are entirely optional; the idea is to connect the Futaba's toggle switches. You can connect up to 8 switches. They only serve the purpose of playing back user-provided sound files and/or send user-configurable messages to an [MQTT](#home-assistant--mqtt) broker.
+These switches are entirely optional; the idea is to use the Futaba's toggle switches for playing back user-provided sound files and/or send user-configurable messages to an [MQTT](#home-assistant--mqtt) broker.
 
-For each of those 8 switches, the Web Portal allows to configure a switch as either maintained or momentary.
+If one or more of those switches are connected to the Control Board, the firmware needs to know the type of switch connected (maintained or momentary). This is configured through the Web Portal's **_Switch x is maintained switch_** options.
+
+If a switch is configured as a maintained switch, its behavior as regards sound playback depends on the option **_Maintained: Audio on ON only_**: If this option is unchecked, sound will be played on every flip (ON->OFF, OFF->ON). If it is checked, sound will only be played when the switch is brought into ON position. This is especially useful for three-position switches where each of the "ON" positions is wired to a different input on the Control Board. 
+
+If the switch is flipped while audio from a previous flip of the same switch is still playing, play-back will be stopped.
 
 Sound playback is mapped as follows:
 
@@ -264,11 +268,7 @@ Sound playback is mapped as follows:
   <tr><td>Switch 8</td><td>Play "<a href="#additional-custom-sounds">key8.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key8l.mp3</a>"</td></tr>
 </table>
 
-If a switch is configured as a maintained switch, its behavior as regards sound playback depends on the option **_Maintained: Audio on ON only_**: If this option is unchecked, keyX will be played on every flip (ON->OFF, OFF->ON). If it is checked, keyX will only be played when the switch is brought into ON position. This is especially useful for three-position switches where each of the "ON" positions is wired to a different input on the Control Board. 
-
 Note that only momentary switches can be "long pressed" and therefore trigger play-back of keyXl.
-
-If the switch is flipped while audio from a previous flip of the same switch is still playing, play-back will be stopped.
  
 ## Sound Customization
 
@@ -973,11 +973,11 @@ This selects what happens when you hold the _RESET_ button when Fake-Power is on
 
 ##### &#9193; Switch x is maintained switch
 
-You might want use one or more [switches](#user-switches) of the Futaba remote for sound effects and/or MQTT messages. If that switch is a maintained-contact switch, check this option for the respective switch number. Leave unchecked when the switch is momentary.
+In case you connected one or more of the Futaba's toggle [switches](#user-switches) to the Control Board, these options let the firmware know if a switch is of "maintained" or "momentary" type.
 
 ##### &#9193; Maintained: Play audio on ON only
 
-If this is unchecked, audio is played on every flip (OFF->ON, ON->OFF) of the maintained switch. If checked, keyX is only played when the switch is brought into "on" position. Check this if using three-position switches where the two ON positions are wired to different switches on the Control Board.
+If this is unchecked, audio is played on every flip (OFF->ON, ON->OFF) of a maintained switch. If checked, keyX is only played when the switch is brought into "on" position. Check this if using three-position switches where the two ON positions are wired to different switches on the Control Board.
 
 ##### &#9193; Use Futaba Power LED
 
