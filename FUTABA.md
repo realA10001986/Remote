@@ -30,7 +30,7 @@ The Control Board, which is put in the grey box ("Unibox"), has the following co
 - Fake Power (switch)
 - [Calibration](#calibration) (button)
 - Buttons "O.O" and "RESET"
-- 8 User Buttons (buttons or switches)
+- 8 User Switches (switches or buttons)
 - Speaker
 - LED segment display
 - [LiOn battery](#battery-monitoring) for (real) battery monitoring
@@ -112,7 +112,7 @@ Please note that the kit electronics are designed for models FP-T8SGA-P and FP-T
 
 #### Toggle switches
 
-Note that using the Futaba's original front and top toggle switches is entirely optional, and doing so is not trivial. They would serve as User Buttons for audio playback and MQTT messages.
+Note that using the Futaba's original front and top toggle switches is entirely optional, and doing so is not trivial. They would serve as User Switches for audio playback and MQTT messages.
 
 If you want to wire the toggle switches from the Futaba remote control to the Control Board, it is recommended to use a common GND wire. This common GND wire connects all center pins of all switches to each other and to one of the GND screw connectors on the Control Board.
 
