@@ -973,7 +973,7 @@ This selects what happens when you hold the _RESET_ button when Fake-Power is on
 
 ##### &#9193; Switch x is maintained switch
 
-You might want use one or more [switches](#user-switches] of the Futaba remote for sound effects and/or MQTT messages. If that switch is a maintained-contact switch, check this option for the respective switch number. Leave unchecked when the switch is momentary.
+You might want use one or more [switches](#user-switches) of the Futaba remote for sound effects and/or MQTT messages. If that switch is a maintained-contact switch, check this option for the respective switch number. Leave unchecked when the switch is momentary.
 
 ##### &#9193; Maintained: Play audio on ON only
 
