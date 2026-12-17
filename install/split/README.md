@@ -6,7 +6,7 @@ ___
 
 This folder holds all files necessary for immediate installation on your Remote. Here you'll find
 - a binary of the current firmware, ready for upload to the device ("remote-Vx.xx.bin");
-- the latest matching sound-pack ("sound-pack-rmXX.zip")
+- the latest matching sound-pack ("REMA-RMxx.bin")
 
 For installation instructions, see [here](../README.md#firmware-installation).
 
