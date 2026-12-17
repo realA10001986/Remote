@@ -30,7 +30,7 @@ Firmware features:
 - controlling the Futaba's power LED and battery level meter (static display only, no actual battery level display)
 - Movie-accurate "Stop" light and stop switch behavior
 - Movie-accurate sound effects
-- Eight optional "[User Buttons](#user-buttons)" for playback of user-provided sound effects and/or sending user-configurable [Home Assistant/MQTT](#home-assistant--mqtt) messages
+- Eight optional "[User Switches](#user-switches)" for playback of user-provided sound effects and/or sending user-configurable [Home Assistant/MQTT](#home-assistant--mqtt) messages
 - [Music player](#the-music-player): Play mp3 files located on an SD card, controlled by the _O.O_/_RESET_ buttons or [Time Circuits Display](https://circuitsetup.us/product/complete-time-circuits-display-kit/) keypad via BTTFN
 - Advanced network-accessible [Web Portal](#the-web-portal) for <!--remote control and-->setup (http://dtmremote.local)
 - [Home Assistant](#home-assistant--mqtt) (MQTT) support
@@ -43,7 +43,7 @@ Firmware features:
 For information on updating the firmware of your Remote, see [here](#firmware-installation--firmware-update).
 
 <!--
-#### What's new in version 2.01?  ***ATTN "Button"->"Switch"!
+#### What's new in version 2.01?
 - A new feature of the Web Portal named "[Dash Board](#the-dash-board)" for remote controlling the Remote is introduced.
 - Support for TCD "Dialogs" was added.
 - The [calibration procedure](#calibration) was simplified
@@ -244,27 +244,31 @@ When fake power is off, the buttons are used to set up audio volume and display 
 
 [Here](https://github.com/realA10001986/Remote/blob/master/CheatSheet.pdf) is a cheat sheet for printing or screen-use.
 
-### User Buttons
+### User Switches
 
-These buttons are entirely optional. You can install up to 8 buttons, they only serve the purpose of playing back user-provided sound effects and/or send user-configurable messages to an [MQTT](#home-assistant--mqtt) broker.
+These switches are entirely optional; the idea is to connect the Futaba's toggle switches. You can connect up to 8 switches. They only serve the purpose of playing back user-provided sound files and/or send user-configurable messages to an [MQTT](#home-assistant--mqtt) broker.
+
+For each of those 8 switches, the Web Portal allows to configure a switch as either maintained or momentary.
 
 Sound playback is mapped as follows:
 
 <table>
-  <tr><td></td><td>Short press</td><td>Long press</td></tr>
-  <tr><td>Button 1</td><td>Play "<a href="#additional-custom-sounds">key1.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key1l.mp3</a>"</td></tr>
-  <tr><td>Button 2</td><td>Play "<a href="#additional-custom-sounds">key2.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key2l.mp3</a>"</td></tr>
-  <tr><td>Button 3</td><td>Play "<a href="#additional-custom-sounds">key3.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key3l.mp3</a>"</td></tr>
-  <tr><td>Button 4</td><td>Play "<a href="#additional-custom-sounds">key4.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key4l.mp3</a>"</td></tr>
-  <tr><td>Button 5</td><td>Play "<a href="#additional-custom-sounds">key5.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key5l.mp3</a>"</td></tr>
-  <tr><td>Button 6</td><td>Play "<a href="#additional-custom-sounds">key6.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key6l.mp3</a>"</td></tr>
-  <tr><td>Button 7</td><td>Play "<a href="#additional-custom-sounds">key7.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key7l.mp3</a>"</td></tr>
-  <tr><td>Button 8</td><td>Play "<a href="#additional-custom-sounds">key8.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key8l.mp3</a>"</td></tr>
+  <tr><td></td><td>Flip</td><td>Long press</td></tr>
+  <tr><td>Switch 1</td><td>Play "<a href="#additional-custom-sounds">key1.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key1l.mp3</a>"</td></tr>
+  <tr><td>Switch 2</td><td>Play "<a href="#additional-custom-sounds">key2.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key2l.mp3</a>"</td></tr>
+  <tr><td>Switch 3</td><td>Play "<a href="#additional-custom-sounds">key3.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key3l.mp3</a>"</td></tr>
+  <tr><td>Switch 4</td><td>Play "<a href="#additional-custom-sounds">key4.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key4l.mp3</a>"</td></tr>
+  <tr><td>Switch 5</td><td>Play "<a href="#additional-custom-sounds">key5.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key5l.mp3</a>"</td></tr>
+  <tr><td>Switch 6</td><td>Play "<a href="#additional-custom-sounds">key6.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key6l.mp3</a>"</td></tr>
+  <tr><td>Switch 7</td><td>Play "<a href="#additional-custom-sounds">key7.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key7l.mp3</a>"</td></tr>
+  <tr><td>Switch 8</td><td>Play "<a href="#additional-custom-sounds">key8.mp3</a>"</td><td>Play "<a href="#additional-custom-sounds">key8l.mp3</a>"</td></tr>
 </table>
 
-If a "button" is configured as a maintained switch in the Web Portal, keyX will be played on every flip (ON->OFF, OFF->ON) by default. If the option **_Maintained: Audio on ON only_** is checked for a switch, keyX will only be played when the switch is brought into ON position. This is especially useful for three-position switches where each of the "ON" positions is wired to a different "Button" on the Control Board. Note that maintained switches cannot trigger play-back of keyXl.
+If a switch is configured as a maintained switch, its behavior as regards sound playback depends on the option **_Maintained: Audio on ON only_**: If this option is unchecked, keyX will be played on every flip (ON->OFF, OFF->ON). If it is checked, keyX will only be played when the switch is brought into ON position. This is especially useful for three-position switches where each of the "ON" positions is wired to a different input on the Control Board. 
 
-If the button/switch is pressed/flipped while audio from a previous press/flip of the same button/switch is still playing, play-back will be stopped.
+Note that only momentary switches can be "long pressed" and therefore trigger play-back of keyXl.
+
+If the switch is flipped while audio from a previous flip of the same switch is still playing, play-back will be stopped.
  
 ## Sound Customization
 
@@ -283,8 +287,8 @@ The firmware supports some additional user-provided sound effects, which it will
 
 - "poweroff.mp3": Played when the Remote is (fake)-powered off.
 - "brakeoff.mp3": Played when the brake is switched off.
-- "key1.mp3" - "key9.mp3": Will be played upon pressing the respective [button](#user-buttons) (except key9), and commands from the [TCD's keypad](#tcd-remote-command-reference) or [HA/MQTT](#control-the-remote-via-mqtt)
-- "key1l.mp3" - "key9l.mp3": Will be played upon long-pressing the respective [button](#user-buttons) (except key9). Naturally, this only works for momentary buttons, not maintained switches. Those sounds also play on commands from the [TCD's keypad](#tcd-remote-command-reference) or [HA/MQTT](#control-the-remote-via-mqtt).
+- "key1.mp3" - "key9.mp3": Will be played upon flipping the respective [User Switch](#user-switches) (except key9), and commands from the [TCD's keypad](#tcd-remote-command-reference) or [HA/MQTT](#control-the-remote-via-mqtt)
+- "key1l.mp3" - "key9l.mp3": Will be played upon holding/pressing the respective [User Switch](#user-switches) for >2 seconds (except key9). Naturally, this only works for momentary switches/buttons. Those sounds also play on commands from the [TCD's keypad](#tcd-remote-command-reference) or [HA/MQTT](#control-the-remote-via-mqtt).
 
 Those files are not provided here. You can use any mp3, with a bitrate of 128kpbs or less.
 
@@ -508,6 +512,12 @@ Afterwards, the Remote and the TCD can communicate wirelessly and
      <td align="left">Toggle <a href="#controlling-tcd-fake-power">Fake-Power control</a></td>
      <td align="left"><code>7096</code></td>
     </tr>
+  <!--
+   <tr>
+     <td align="left">Select volume for Dialogs</td>
+     <td align="left"><code>7800</code> - <code>7820</code>&#9166;</td>
+    </tr>
+  -->
     <tr>
      <td align="left">Disable <a href="#car-setup">Car mode</a><sup>2</sup></td>
      <td align="left"><code>7990</code></td>
@@ -550,18 +560,18 @@ Remarks:
 ## Home Assistant / MQTT
 
 By means of MQTT, the Remote can
-- send pre-programmed messages to pre-programmed topics on User button/switch activation, and
+- send pre-programmed messages to pre-programmed topics on User Switch activation, and
 - be remote controlled through commands sent to **bttf/remote/cmd**.
 
 The Remote supports MQTT protocol versions 3.1.1 and 5.0.
 
-### Send messages through User Buttons
+### Send messages through User Switches
 
-In the Web Portal, you can configure MQTT topics and messages for "on" and/or "off" for each of the eight User buttons/switches. This allows for arbitrary functions in your Home Assistant/MQTT realm. You could switch HA-integrated lights on or off or send ```TIMETRAVEL``` to your [Time Circuits Display](https://tcd.out-a-ti.me) (bttf/tcd/cmd) or ```REFILL``` to your [Dash Gauges](https://dg.out-a-ti.me) (bttf/dg/cmd).
+In the Web Portal, you can configure MQTT topics and messages for "on" and/or "off" for each of the eight [User Switches](#user-switches). This allows for arbitrary functions in your Home Assistant/MQTT realm. You could switch HA-integrated lights on or off, or send ```TIMETRAVEL``` to your [Time Circuits Display](https://tcd.out-a-ti.me) (bttf/tcd/cmd) or ```REFILL``` to your [Dash Gauges](https://dg.out-a-ti.me) (bttf/dg/cmd).
 
-The "on" message will be sent when a button has been pressed, the "off" message when it has been released. In case of a button being configured as a maintained switch in the Web Portal, the "on" message will be sent when the switch is closed, the "off" message when it is opened.
+The "on" message will be sent when a switch is put in "on" position, the "off" message when it is returned to "off" position. 
 
-For a video how this works, see [here](https://youtu.be/SbuL2Bv5uqA?si=R54H7ocUr2Q1ZDAc).
+For a video on how this works, see [here](https://youtu.be/SbuL2Bv5uqA?si=R54H7ocUr2Q1ZDAc).
 
 ### Control the Remote via MQTT
 
@@ -667,7 +677,7 @@ The firmware consists of two parts: The main firmware, and a sound-pack.
 
 First, download main firmware and sound-pack. Both files are in every [Release package](https://github.com/realA10001986/Remote/releases/latest), and named
 - "**remote-Vx.xx.bin**" for A10001986 releases, "**Remote_vX.YY.bin**" for CircuitSetup releases
-- "**sound-pack-rmXX.zip**" for <!-- REMA-RMxx.bin -->A10001986 releases, "**REMA.bin**" for CircuitSetup releases.
+- "**REMA-RMxx.bin**" for A10001986 releases, "**REMA.bin**" for CircuitSetup releases.
 
 > [!TIP]
 > &#127381; If you want to update several props at a time, you can download all current firmwares from one place: https://all.out-a-ti.me
@@ -786,7 +796,7 @@ If the WiFi network the Remote is supposed to connect to wasn't reachable when t
 
 ##### &#9193; Forget Saved WiFi Network
 
-Clicking this button (and selecting "yes" in the confirmation dialog) deletes the currently saved WiFi network (SSID and password as well as static IP data) and reboots the device; it will restart in "access point" (AP) mode. See [here](#connecting-to-a-wifi-network).
+Checking this box (and clicking SAVE) deletes the currently saved WiFi network (SSID and password as well as static IP data) and reboots the device; it will restart in "access point" (AP) mode. See [here](#connecting-to-a-wifi-network).
 
 ##### &#9193; Car mode settings
 
@@ -919,9 +929,9 @@ If this option is checked, the Remote takes over Fake-Power control from the TCD
 
 If this option is unchecked, you need to hold _O.O_ to gain Fake-Power control on the TCD, as described [here](#controlling-tcd-fake-power).
 
-##### &#9193; Button to refill Plutonium
+##### &#9193; Switch to refill Plutonium
 
-Here you can select a user button/switch which, when activated, sends a ```REFILL``` command to the [Dash Gauges](https://dg.out-a-ti.me) through the TCD. This is useful for quickly silencing the Dash Gauges after a Time Travel.
+Here you can select a [User Switch](#user-switches) which, when activated, sends a ```REFILL``` command to the [Dash Gauges](https://dg.out-a-ti.me) through the TCD. This is useful for silencing the Dash Gauges after a Time Travel.
 
 #### <ins>Other settings</ins>
 
@@ -961,13 +971,13 @@ This selects what happens when you hold the _RESET_ button when Fake-Power is on
 
 #### <ins>Hardware configuration settings</ins>
 
-##### &#9193; Button x is maintained
+##### &#9193; Switch x is maintained switch
 
-You might want use one or more switches of the Futaba remote for sound effects and/or MQTT messages. If that switch is a maintained contact, check this option for the respective "button" number. Leave unchecked when using a momentary button.
+You might want use one or more [switches](#user-switches] of the Futaba remote for sound effects and/or MQTT messages. If that switch is a maintained-contact switch, check this option for the respective switch number. Leave unchecked when the switch is momentary.
 
 ##### &#9193; Maintained: Play audio on ON only
 
-If this is unchecked, audio is played on every flip (OFF->ON, ON->OFF) of the maintained switch. If checked, keyX is only played when the switch is brought into "on" position. Check this if using three-position switches where both ON positions are wired to different "Buttons" on the Control Board.
+If this is unchecked, audio is played on every flip (OFF->ON, ON->OFF) of the maintained switch. If checked, keyX is only played when the switch is brought into "on" position. Check this if using three-position switches where the two ON positions are wired to different switches on the Control Board.
 
 ##### &#9193; Use Futaba Power LED
 
@@ -1031,13 +1041,13 @@ The firmware supports MQTT 3.1.1 and 5.0. There is no difference in features, so
 
 The username (and optionally the password) to be used when connecting to the broker. Can be left empty if the broker accepts anonymous logins.
 
-##### &#9193; Button x topic
+##### &#9193; Switch x topic
 
-The MQTT topic for on/off messages. Nothing is published/sent if the topic is empty.
+The MQTT topic for on/off messages sent upon flipping a [User Switch](#user-switches). Nothing is published/sent if the topic is empty.
 
-##### &#9193; Button x message on ON/OFF
+##### &#9193; Switch x message on ON/OFF
 
-The MQTT message to publish to the button's topic when a button is pressed/released (or in case of a maintained switch: when the switch is put in "on"/"off" position). If a field is empty, nothing is published/sent.
+The MQTT message to publish to the switch's topic when a switch is put into "on" or "off" position (or, in case of a button: is pressed/released). If a field is empty, nothing is published/sent.
 
 <!--
 #### Events only published in stand-alone mode
