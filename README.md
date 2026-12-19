@@ -55,7 +55,7 @@ For information on updating the firmware of your Remote, see [here](#firmware-in
 - **Future firmware updates may only consist of one single file instead of "main firmware" plus "sound-pack". Firmware updates will require an SD card. In order to update to versions beyond 2.01, version 2.01 must be installed first.**
 -->
 
-## Initial Configuration
+## Initial Setup
 
 **Some key features of your Remote require an SD card.** The first step is therefore to put a **good-quality** ("endurance", "industrial", "long life", ...) **microSD card into the card slot**. The SD card can, of course, carry your custom [sound](#sound-substitution) and [music](#the-music-player) files, but should otherwise be empty, and must be inserted before powering up the Remote. It is not recognized if inserted while the Remote is running. Furthermore, do not remove the SD card while the Remote is powered.
 
@@ -707,7 +707,7 @@ If you are using a fresh ESP32, please go <a href="https://install.out-a-ti.me">
 
 After updating the main firmware, the sound-pack needs to be installed. 
 
-_Installing the sound-pack requires an [SD card](#initial-configuration)._
+_Installing the sound-pack requires an [SD card](#initial-setup)._
 
 To update the sound-pack of your Remote, 
 - (if the sound-pack is a zip file, extract it. It contains one file named REMA.bin) <!-- delete -->
@@ -1096,7 +1096,7 @@ To update the main firmware of your Remote
 
 After updating the main firmware, the sound-pack needs to be uploaded.
 
-_Installing/updating the sound-pack requires an [SD card](#initial-configuration)._
+_Installing/updating the sound-pack requires an [SD card](#initial-setup)._
 
 To update the sound-pack of your Remote 
 - enter the [Web Portal](#the-web-portal),
