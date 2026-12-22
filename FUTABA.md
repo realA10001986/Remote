@@ -8,7 +8,7 @@ Apart from CircuitSetup's [kit](https://circuitsetup.us/product/futaba-remote-st
 - "ON/OFF" Switch: Miyama MS 500 A-MF with black handle. Can by any toggle switch; has a black, flat handle in the movie.
 - "UP/DOWN" Switch: [Here](https://www.aliexpress.com/item/4000512396094.html?spm=a2g0o.order_list.order_list_main.115.5d7f1c246zk58t). ON-ON version, with short handle.
 - Buttons "O.O" and "RESET": [Here](https://www.aliexpress.com/item/4000638180002.html?spm=a2g0o.order_list.order_list_main.111.5d7f1c246zk58t). Used without the cap, and the stub cut shorter
-- "HOLD" Switch (used as user buttons #1 and #2): [Here](https://www.aliexpress.com/item/4000512396094.html?spm=a2g0o.order_list.order_list_main.115.5d7f1c246zk58t). MOM-OFF-MOM version, with short handle.
+- "HOLD" Switch (used as "Futaba switches" #1 and #2): [Here](https://www.aliexpress.com/item/4000512396094.html?spm=a2g0o.order_list.order_list_main.115.5d7f1c246zk58t). MOM-OFF-MOM version, with short handle.
 - Pot cap on front of Unibox (Guitar/amp knob): [Here](https://www.aliexpress.com/item/33057240301.html). "Big size" version.
 - Stop switch: Standard red-handle toggle switch. Google for "Plastic Toggle Switch Red".
 - White wire to connect stop light and switch
@@ -30,7 +30,7 @@ The Control Board, which is put in the grey box ("Unibox"), has the following co
 - Fake Power (switch)
 - [Calibration](#calibration) (button)
 - Buttons "O.O" and "RESET"
-- 8 User Switches (switches or buttons)
+- 8 "Futaba Switches" (switches or buttons; meant to connect the Futaba's toggle switches)
 - Speaker
 - LED segment display
 - [LiOn battery](#battery-monitoring) for (real) battery monitoring
@@ -42,23 +42,23 @@ The firmware has the following minimum requirements:
 - Buttons "O.O" and "RESET" (various functions; momentary)
 - Calibration button (momentary)
 
-Additionally, up to eight "User Buttons" can be installed, used for audio playback and/or MQTT messaging. These "buttons" can be momentary or maintained contacts. 
+Additionally, up to eight "Futaba Switches" are supported, used for audio playback and/or MQTT messaging. These switches can be momentary or maintained contacts. 
 
 > _"Momentary switches"_ are switches which only remain in their _on_ state as long as they're being actuated (pressed, held), for example a push button. A _"maintained switch"_ changes state when actuated, and stays in that state until actuated again, for example a toggle switch. Maintained switches are specified using terms like "ON-OFF" or "ON-OFF-ON", while momentary switches use terms like "(ON)-OFF" or "(ON)-OFF-(ON)". The parentheses symbolize a momentary contact. ON-OFF means a 2 position switch, while ON-OFF-ON is a 3 position switch, with _off_ in the middle.
 
-Fake power (labeled "ON/OFF"), "O.O" and "RESET" are on the Unibox. This leaves Calibration and, optionally, User Buttons to assign.
+Fake power (labeled "ON/OFF"), "O.O" and "RESET" are on the Unibox. This leaves Calibration and, optionally, Futaba switches to assign.
 
-"UP/DOWN" and "HOLD" on the Unibox are free to use; however, one of those should be used as a real power switch, separating the battery from the Control Board. The other can, for instance, be equipped with a 3-position (ON)-OFF-(ON) or ON-OFF-(ON) flat handle mini toggle switch, serving as "Calibration" (on the momentary side) and one User Button. 
+"UP/DOWN" and "HOLD" on the Unibox are free to use; however, one of those should be used as a real power switch, separating the battery from the Control Board. The other can, for instance, be equipped with a 3-position (ON)-OFF-(ON) or ON-OFF-(ON) flat handle mini toggle switch, serving as "Calibration" (on the momentary side) and one Futaba switch.
 
-I used "UP/DOWN" for (real) power (ON-OFF type switch), and a (ON)-OFF-(ON) switch as "HOLD", serving as User Buttons #1 and #2.
+I used "UP/DOWN" for (real) power (ON-OFF type switch), and a (ON)-OFF-(ON) switch as "HOLD", serving as Futaba switches #1 and #2.
 
-If you are willing to modify your Futaba beyond connecting the throttle pot, you can also wire its "Fail Safe Set" button as "Calibration", and/or use the Futaba's toggle switches on the top and front as User Buttons.
+If you are willing to modify your Futaba beyond connecting the throttle pot, you can also wire its "Fail Safe Set" button as "Calibration", and/or use the Futaba's toggle switches on the top and front.
 
-The User Buttons/Switches in the following schematics are examples. 
+The Futaba switches in the following schematics are examples. 
 
 ![schematics](img/schematics1_6.png)
 
-The switch for User Button 4 and 5 in example above must be a three-position switch with OFF in the middle.
+The switch for Futaba switch #4 and #5 in example above must be a three-position switch with OFF in the middle.
 
 ### How to take apart the Futaba remote control
 
@@ -112,7 +112,7 @@ Please note that the kit electronics are designed for models FP-T8SGA-P and FP-T
 
 #### Toggle switches
 
-Note that using the Futaba's original front and top toggle switches is entirely optional, and doing so is not trivial. They would serve as User Switches for audio playback and MQTT messages.
+Note that using the Futaba's original front and top toggle switches is entirely optional, and doing so is not trivial. They would serve for audio playback and MQTT messages.
 
 If you want to wire the toggle switches from the Futaba remote control to the Control Board, it is recommended to use a common GND wire. This common GND wire connects all center pins of all switches to each other and to one of the GND screw connectors on the Control Board.
 
