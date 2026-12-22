@@ -30,7 +30,7 @@ Firmware features:
 - controlling the Futaba's power LED and battery level meter (static display only, no actual battery level display)
 - Movie-accurate "Stop" light and stop switch behavior
 - Movie-accurate sound effects
-- Eight optional "[User Switches](#user-switches)" for playback of user-provided sound effects and/or sending user-configurable [Home Assistant/MQTT](#home-assistant--mqtt) messages
+- Eight optional [Futaba Switches](#futaba-switches) for playback of user-provided sound effects and/or sending user-configurable [Home Assistant/MQTT](#home-assistant--mqtt) messages
 - [Music player](#the-music-player): Play mp3 files located on an SD card, controlled by the _O.O_/_RESET_ buttons or [Time Circuits Display](https://circuitsetup.us/product/complete-time-circuits-display-kit/) keypad via BTTFN
 - Advanced network-accessible [Web Portal](#the-web-portal) for <!--remote control and-->setup (http://dtmremote.local)
 - [Home Assistant](#home-assistant--mqtt) (MQTT) support
@@ -254,9 +254,9 @@ When fake power is off, the buttons are used to set up audio volume and display 
 
 [Here](https://github.com/realA10001986/Remote/blob/master/CheatSheet.pdf) is a cheat sheet for printing or screen-use.
 
-### User Switches
+### Futaba Switches
 
-These switches are entirely optional; the idea is to use the Futaba's toggle switches for playing back user-provided sound files and/or send user-configurable messages to an [MQTT](#home-assistant--mqtt) broker.
+You can optionally use the Futaba's toggle switches to play back user-provided sound files and/or send user-configurable messages to an [MQTT](#home-assistant--mqtt) broker.
 
 If one or more of those switches are connected to the Control Board, the firmware needs to know the type of switch connected (maintained or momentary). This is configured through the Web Portal's **_Switch x is maintained switch_** options.
 
@@ -297,8 +297,8 @@ The firmware supports some additional user-provided sound effects, which it will
 
 - "poweroff.mp3": Played when the Remote is (fake)-powered off.
 - "brakeoff.mp3": Played when the brake is switched off.
-- "key1.mp3" - "key9.mp3": Will be played upon flipping the respective [User Switch](#user-switches) (except key9), and commands from the [TCD's keypad](#tcd-remote-command-reference) or [HA/MQTT](#control-the-remote-via-mqtt)
-- "key1l.mp3" - "key9l.mp3": Will be played upon holding/pressing the respective [User Switch](#user-switches) for >2 seconds (except key9). Naturally, this only works for momentary switches/buttons. Those sounds also play on commands from the [TCD's keypad](#tcd-remote-command-reference) or [HA/MQTT](#control-the-remote-via-mqtt).
+- "key1.mp3" - "key9.mp3": Will be played upon flipping the respective [Futaba Switch](#futaba-switches) (except key9), and commands from the [TCD's keypad](#tcd-remote-command-reference) or [HA/MQTT](#control-the-remote-via-mqtt)
+- "key1l.mp3" - "key9l.mp3": Will be played upon holding/pressing the respective [Futaba Switch](#Futaba-switches) for >2 seconds (except key9). Naturally, this only works for momentary switches/buttons. Those sounds also play on commands from the [TCD's keypad](#tcd-remote-command-reference) or [HA/MQTT](#control-the-remote-via-mqtt).
 
 Those files are not provided here. You can use any mp3, with a bitrate of 128kpbs or less.
 
@@ -570,14 +570,14 @@ Remarks:
 ## Home Assistant / MQTT
 
 By means of MQTT, the Remote can
-- send pre-programmed messages to pre-programmed topics on User Switch activation, and
+- send pre-programmed messages to pre-programmed topics on Futaba Switch activation, and
 - be remote controlled through commands sent to **bttf/remote/cmd**.
 
 The Remote supports MQTT protocol versions 3.1.1 and 5.0.
 
-### Send messages through User Switches
+### Send messages through Futaba Switches
 
-In the Web Portal, you can configure MQTT topics and messages for "on" and/or "off" for each of the eight [User Switches](#user-switches). This allows for arbitrary functions in your Home Assistant/MQTT realm. You could switch HA-integrated lights on or off, or send ```TIMETRAVEL``` to your [Time Circuits Display](https://tcd.out-a-ti.me) (bttf/tcd/cmd) or ```REFILL``` to your [Dash Gauges](https://dg.out-a-ti.me) (bttf/dg/cmd).
+In the Web Portal, you can configure MQTT topics and messages for "on" and/or "off" for each of the eight [Futaba Switches](#futaba-switches). This allows for arbitrary functions in your Home Assistant/MQTT realm. You could switch HA-integrated lights on or off, or send ```TIMETRAVEL``` to your [Time Circuits Display](https://tcd.out-a-ti.me) (bttf/tcd/cmd) or ```REFILL``` to your [Dash Gauges](https://dg.out-a-ti.me) (bttf/dg/cmd).
 
 The "on" message will be sent when a switch is put in "on" position, the "off" message when it is returned to "off" position. 
 
@@ -941,7 +941,7 @@ If this option is unchecked, you need to hold _O.O_ to gain Fake-Power control o
 
 ##### &#9193; Switch to refill Plutonium
 
-Here you can select a [User Switch](#user-switches) which, when activated, sends a ```REFILL``` command to the [Dash Gauges](https://dg.out-a-ti.me) through the TCD. This is useful for silencing the Dash Gauges after a Time Travel.
+Here you can select a [Futaba Switch](#futaba-switches) which, when activated, sends a ```REFILL``` command to the [Dash Gauges](https://dg.out-a-ti.me) through the TCD. This is useful for silencing the Dash Gauges after a Time Travel.
 
 #### <ins>Other settings</ins>
 
@@ -983,7 +983,7 @@ This selects what happens when you hold the _RESET_ button when Fake-Power is on
 
 ##### &#9193; Switch x is maintained switch
 
-In case you connected one or more of the Futaba's toggle [switches](#user-switches) to the Control Board, these options let the firmware know if a switch is of "maintained" or "momentary" type.
+In case you connected one or more of the Futaba's toggle [switches](#futaba-switches) to the Control Board, these options let the firmware know if a switch is of "maintained" or "momentary" type.
 
 ##### &#9193; Maintained: Play audio on ON only
 
@@ -1053,7 +1053,7 @@ The username (and optionally the password) to be used when connecting to the bro
 
 ##### &#9193; Switch x topic
 
-The MQTT topic for on/off messages sent upon flipping a [User Switch](#user-switches). Nothing is published/sent if the topic is empty.
+The MQTT topic for on/off messages sent upon flipping a [Futaba Switch](#futaba-switches). Nothing is published/sent if the topic is empty.
 
 ##### &#9193; Switch x message on ON/OFF
 
