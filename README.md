@@ -920,10 +920,6 @@ This option selects whether the "throttle up" sound is played only at speed 0, o
 
 Check this to play a click sound for each "mph" while accelerating. Uncheck to stay mute. Note that the click is only played when accelerating, not with reducing speed.
 
-##### &#9193; Play TCD-alarm sounds
-
-If a TCD is connected via BTTFN or MQTT, the Remote visually signals when the TCD's alarm sounds. If you want to play an alarm sound, check this option.
-
 ##### &#9193; Display TCD speed when fake-off
 
 When this is checked, the Remote (when fake-powered off) shows whatever the TCD displays on its speedo. For instance, if your TCD is in a car along with a GPS-equipped speedo, the Remote can show the GPS speed.
@@ -949,6 +945,10 @@ This selects the power-up behavior of Fake-Power control over the TCD.
 If this option is checked, the Remote takes over Fake-Power control from the TCD when booting. If the TCD is powered-up after the Remote, it will recognize the Remote's state and stay silent and dark until the Remote is fake-powered up.
 
 If this option is unchecked, you need to hold _O.O_ to gain Fake-Power control on the TCD, as described [here](#controlling-tcd-fake-power).
+
+##### &#9193; Play sound onn TCD alarm
+
+If a TCD is connected via BTTFN or MQTT, the Remote visually signals when the TCD's alarm sounds. If you want to play an alarm sound, check this option.
 
 ##### &#9193; Switch to refill Plutonium
 
