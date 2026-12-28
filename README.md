@@ -357,7 +357,9 @@ The "low battery" warning is given as follows:
 
 The Dash Board is a page on the Web Portal that allows controlling some of the Remote's features, such as switching various display options and selecting modes of operations, controlling the music player, and more.
 
-...Pic...
+| [<img src="img/db.png">](img/db_full.png) |
+|:--:| 
+| *Click for full screenshot* |
 
 Remarks:
 - A red "X" after clicking a button means a feature is unavailable at the time or the action failed.
