@@ -946,7 +946,7 @@ If this option is checked, the Remote takes over Fake-Power control from the TCD
 
 If this option is unchecked, you need to hold _O.O_ to gain Fake-Power control on the TCD, as described [here](#controlling-tcd-fake-power).
 
-##### &#9193; Play sound onn TCD alarm
+##### &#9193; Play sound on TCD alarm
 
 If a TCD is connected via BTTFN or MQTT, the Remote visually signals when the TCD's alarm sounds. If you want to play an alarm sound, check this option.
 
