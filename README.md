@@ -701,7 +701,16 @@ To update the main firmware of your Remote,
 - click on "Update & Upload",
 - select the downloaded main firmware file in the _top_ file selector, and
 - click on *Update*.
-  
+
+<!--
+<details>
+<summary>Firmware update without WiFi</summary>
+You can also update the firmware of your Remote without using WiFi, by means of an SD card. <i>Your Remote must be running firmware 2.01 or later for this procedure.</i>
+- Copy the firmware file to the SD card and rename it to __remfw.bin__,
+- put the card in the slot and power up.
+</details>
+-->
+
 <details>
 <summary>Installing on a fresh ESP32...</summary>
 If you are using a fresh ESP32, please go <a href="https://install.out-a-ti.me">here</a> and follow the instructions, or - if you are a nerd and want to deal with source code, compilers'n'stuff - see <a href="https://github.com/realA10001986/Remote/blob/master/remote/remote.ino">remote.ino</a> for detailed build and upload information.
