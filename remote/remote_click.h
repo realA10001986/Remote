@@ -1,64 +1,62 @@
 /*
  * -------------------------------------------------------------------
  * Remote Control
- * (C) 2024-2026 Thomas Winischhofer (A10001986)
+ * (C) 2024-2027 Thomas Winischhofer (A10001986)
  * https://github.com/realA10001986/Remote
  * https://remote.out-a-ti.me
+ * This code was written without the use of artificial intelligence.
  *
  * "Click" sound
  * 
  * -------------------------------------------------------------------
  * License: Modified MIT NON-AI
  * 
- * Permission is hereby granted, free of charge, to any person 
- * obtaining a copy of this software and associated documentation 
- * files (the "Software"), to deal in the Software without restriction, 
- * including without limitation the rights to use, copy, modify, 
- * merge, publish, distribute, sublicense, and/or sell copies of the 
- * Software, and to permit persons to whom the Software is furnished to 
- * do so, subject to the following conditions:
+ * Permission is hereby granted, free of charge, to any person or entity
+ * obtaining copy of this software and associated documentation files 
+ * (the "Software"), to deal in the Software without restriction, including 
+ * without limitation the rights to use, copy, modify, merge, publish, 
+ * distribute, sublicense, and/or sell copies of the Software, and to 
+ * permit persons to whom the Software is furnished to do so, subject to 
+ * the following conditions:
  *
- * The above copyright notice and this permission notice shall be 
- * included in all copies or substantial portions of the Software.
+ * 1. The above copyright notice and this permission notice in its entirety 
+ *    shall be included in all copies or substantial portions of the Software.
+ *
+ * 2. Links inside the Software pointing to the original source must not be
+ *    changed or removed.
+ *
+ * 3. The Software and any modifications made to it may not be used for the
+ *    purpose of training or improving machine learning algorithms, including
+ *    but not limited to artificial intelligence, natural language processing, 
+ *    or data mining. This condition applies to any derivatives, modifications, 
+ *    or updates based on the Software code. Any usage of the Software in an 
+ *    AI-training dataset is considered a breach of this License.
+ *
+ * 4. The Software may not be included in any dataset used for training or
+ *    improving machine learning algorithms, including but not limited to 
+ *    artificial intelligence, natural language processing, or data mining.
+ *
+ * 5. Any person or organization found to be in violation of these restrictions
+ *    will be subject to legal action and may be held liable for any damages
+ *    resulting from such use.
  * 
- * Links inside the Software pointing to the original source must not 
- * be changed or removed.
- *
- * In addition, the following restrictions apply:
- * 
- * 1. The Software and any modifications made to it may not be used 
- * for the purpose of training or improving machine learning algorithms, 
- * including but not limited to artificial intelligence, natural 
- * language processing, or data mining. This condition applies to any 
- * derivatives, modifications, or updates based on the Software code. 
- * Any usage of the Software in an AI-training dataset is considered a 
- * breach of this License.
- *
- * 2. The Software may not be included in any dataset used for 
- * training or improving machine learning algorithms, including but 
- * not limited to artificial intelligence, natural language processing, 
- * or data mining.
- *
- * 3. Any person or organization found to be in violation of these 
- * restrictions will be subject to legal action and may be held liable 
- * for any damages resulting from such use.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, 
- * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
- * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY 
- * CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
- * TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
- * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * 6. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ *    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
+ *    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
+ *    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY 
+ *    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
+ *    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
+ *    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
 // Do NOT put in flash. We need every bit of speed we can get.
 // Reading from flash is 10 times slower than from RAM.
 unsigned char data_click_wav[] = {
-  0x52, 0x49, 0x46, 0x46, 0x30, 0x38, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45,
-  0x66, 0x6d, 0x74, 0x20, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
-  0x44, 0xac, 0x00, 0x00, 0x88, 0x58, 0x01, 0x00, 0x02, 0x00, 0x10, 0x00,
-  0x64, 0x61, 0x74, 0x61, 0x0c, 0x38, 0x00, 0x00, 0x2f, 0x00, 0x0a, 0x00,
+//0x52, 0x49, 0x46, 0x46, 0x30, 0x38, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45,
+//0x66, 0x6d, 0x74, 0x20, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+//0x44, 0xac, 0x00, 0x00, 0x88, 0x58, 0x01, 0x00, 0x02, 0x00, 0x10, 0x00,
+//0x64, 0x61, 0x74, 0x61, 0x0c, 0x38, 0x00, 0x00, 
+                                                  0x2f, 0x00, 0x0a, 0x00,
   0x8d, 0xff, 0xec, 0xff, 0xfa, 0x00, 0x9e, 0x00, 0x8f, 0xfe, 0xb6, 0xfd,
   0x92, 0xff, 0xbe, 0x01, 0xcc, 0x01, 0xeb, 0x00, 0x7a, 0x00, 0x4b, 0xff,
   0x5a, 0xfd, 0xb3, 0xfd, 0xfe, 0x00, 0x82, 0x02, 0x63, 0xff, 0x0e, 0xfc,
@@ -1256,13 +1254,14 @@ unsigned char data_click_wav[] = {
   0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0x01, 0x00, 0xff, 0xff,
   0x02, 0x00, 0xfd, 0xff
 };
-const unsigned int data_click_wav_len = 14392;
+const unsigned int data_click_wav_len = sizeof(data_click_wav); //14392-44;
 
 const unsigned char data_throttleup_wav[] = {
-  0x52, 0x49, 0x46, 0x46, 0x9a, 0x66, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45,
-  0x66, 0x6d, 0x74, 0x20, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
-  0x44, 0xac, 0x00, 0x00, 0x88, 0x58, 0x01, 0x00, 0x02, 0x00, 0x10, 0x00,
-  0x64, 0x61, 0x74, 0x61, 0x76, 0x66, 0x00, 0x00, 0x00, 0x00, 0xfe, 0xff,
+//0x52, 0x49, 0x46, 0x46, 0x9a, 0x66, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45,
+//0x66, 0x6d, 0x74, 0x20, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+//0x44, 0xac, 0x00, 0x00, 0x88, 0x58, 0x01, 0x00, 0x02, 0x00, 0x10, 0x00,
+//0x64, 0x61, 0x74, 0x61, 0x76, 0x66, 0x00, 0x00, 
+                                                  0x00, 0x00, 0xfe, 0xff,
   0xff, 0xff, 0xfa, 0xff, 0xfd, 0xff, 0xf8, 0xff, 0xfb, 0xff, 0xf8, 0xff,
   0xf7, 0xff, 0xf7, 0xff, 0xf5, 0xff, 0xf5, 0xff, 0xf6, 0xff, 0xf4, 0xff,
   0xf4, 0xff, 0xf4, 0xff, 0xf7, 0xff, 0xf6, 0xff, 0xfb, 0xff, 0xfa, 0xff,
@@ -3450,4 +3449,4 @@ const unsigned char data_throttleup_wav[] = {
   0x24, 0x00, 0x16, 0x00, 0x0a, 0x00, 0x09, 0x00, 0x03, 0x00, 0x07, 0x00,
   0x08, 0x00, 0x0b, 0x00, 0x14, 0x00
 };
-const unsigned int data_throttleup_wav_len = 26274;
+const unsigned int data_throttleup_wav_len = sizeof(data_throttleup_wav); //26274 - 44;

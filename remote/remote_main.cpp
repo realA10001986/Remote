@@ -1,55 +1,52 @@
 /*
  * -------------------------------------------------------------------
  * Remote Control
- * (C) 2024-2026 Thomas Winischhofer (A10001986)
+ * (C) 2024-2027 Thomas Winischhofer (A10001986)
  * https://github.com/realA10001986/Remote
  * https://remote.out-a-ti.me
+ * This code was written without the use of artificial intelligence.
  *
  * Main
  *
  * -------------------------------------------------------------------
  * License: Modified MIT NON-AI
  * 
- * Permission is hereby granted, free of charge, to any person 
- * obtaining a copy of this software and associated documentation 
- * files (the "Software"), to deal in the Software without restriction, 
- * including without limitation the rights to use, copy, modify, 
- * merge, publish, distribute, sublicense, and/or sell copies of the 
- * Software, and to permit persons to whom the Software is furnished to 
- * do so, subject to the following conditions:
+ * Permission is hereby granted, free of charge, to any person or entity
+ * obtaining copy of this software and associated documentation files 
+ * (the "Software"), to deal in the Software without restriction, including 
+ * without limitation the rights to use, copy, modify, merge, publish, 
+ * distribute, sublicense, and/or sell copies of the Software, and to 
+ * permit persons to whom the Software is furnished to do so, subject to 
+ * the following conditions:
  *
- * The above copyright notice and this permission notice shall be 
- * included in all copies or substantial portions of the Software.
+ * 1. The above copyright notice and this permission notice in its entirety 
+ *    shall be included in all copies or substantial portions of the Software.
+ *
+ * 2. Links inside the Software pointing to the original source must not be
+ *    changed or removed.
+ *
+ * 3. The Software and any modifications made to it may not be used for the
+ *    purpose of training or improving machine learning algorithms, including
+ *    but not limited to artificial intelligence, natural language processing, 
+ *    or data mining. This condition applies to any derivatives, modifications, 
+ *    or updates based on the Software code. Any usage of the Software in an 
+ *    AI-training dataset is considered a breach of this License.
+ *
+ * 4. The Software may not be included in any dataset used for training or
+ *    improving machine learning algorithms, including but not limited to 
+ *    artificial intelligence, natural language processing, or data mining.
+ *
+ * 5. Any person or organization found to be in violation of these restrictions
+ *    will be subject to legal action and may be held liable for any damages
+ *    resulting from such use.
  * 
- * Links inside the Software pointing to the original source must not 
- * be changed or removed.
- *
- * In addition, the following restrictions apply:
- * 
- * 1. The Software and any modifications made to it may not be used 
- * for the purpose of training or improving machine learning algorithms, 
- * including but not limited to artificial intelligence, natural 
- * language processing, or data mining. This condition applies to any 
- * derivatives, modifications, or updates based on the Software code. 
- * Any usage of the Software in an AI-training dataset is considered a 
- * breach of this License.
- *
- * 2. The Software may not be included in any dataset used for 
- * training or improving machine learning algorithms, including but 
- * not limited to artificial intelligence, natural language processing, 
- * or data mining.
- *
- * 3. Any person or organization found to be in violation of these 
- * restrictions will be subject to legal action and may be held liable 
- * for any damages resulting from such use.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, 
- * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
- * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY 
- * CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
- * TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
- * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * 6. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ *    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
+ *    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
+ *    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY 
+ *    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
+ *    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
+ *    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
 #include "remote_global.h"
@@ -63,12 +60,9 @@
 #endif
 
 #include "remote_main.h"
-#include "remote_settings.h"
+#include "remote_config.h"
 #include "remote_audio.h"
 #include "remote_wifi.h"
-#ifdef HAVE_CRSF
-#include "src/CRSF/crsf_kludge.h"
-#endif
 
 // i2c slave addresses
 
@@ -94,8 +88,6 @@
 
 unsigned long powerupMillis = 0;
 
-bool haveNewBoard = false;
-
 uint32_t csf = 0;
 
 // The segment display object
@@ -117,14 +109,23 @@ static const uint8_t rotEncAddr[4*2] = {
     DFRGR360_ADDR, REM_RE_TYPE_DFRGR360,
     ADS1X15_ADDR,  REM_RE_TYPE_ADS1X15
 };
+REMRotEnc rotEnc(4, rotEncAddr);
+#ifdef HAVE_VOL_ROTENC
 static const uint8_t rotEncVAddr[3*2] = { 
     ADDA4991V_ADDR, REM_RE_TYPE_ADA4991,
     DUPPAV2V_ADDR,  REM_RE_TYPE_DUPPAV2,
     DFRGR360V_ADDR, REM_RE_TYPE_DFRGR360
 };
-REMRotEnc rotEnc(4, rotEncAddr);
 static REMRotEnc rotEncV(3, rotEncVAddr); 
 static REMRotEnc *rotEncVol;
+#endif
+bool   haveNewBoard        = false;
+static int adcchannels     = 0;    // bitfield 0=ch0, 1=ch1, 2=ch2. ch3 is always used
+static int numadcchannels  = 0;    // Number of channels used (1-4)
+static int calibChannelIdx = 0;
+static int adcChlIdx[4];           // Indices in order for calibration. Contains 0=propthrottle, 1-3 hw channels 0-2
+static int8_t adcChlVert[4];
+static int8_t gimbals[3] = { -128, -128, -128 }; //rh_gimbal = -128, lv_gimbal = -128, lh_gimbal = -128; // current percentages (-128 = unavailable)
 
 // The Button / Switch objects
 static RemButton powerswitch;
@@ -141,17 +142,13 @@ static const uint8_t butPackAddr[4*2] = {
     PCA8574_ADDR,  REM_BP_TYPE_PCA8574,
     PCA8574A_ADDR, REM_BP_TYPE_PCA8574
 };
-ButtonPack butPack(4, butPackAddr);
+static ButtonPack butPack(4, butPackAddr);
                           
 bool useRotEnc = false;
 static bool useBPack = true;
 static bool useRotEncVol = false;
 
 bool showUpdAvail = true;
-
-#ifdef HAVE_CRSF
-bool        opModeCRSF = false;
-#endif
 
 bool        remoteAllowed = false;
 uint32_t    myRemID = 0x12345678;
@@ -192,7 +189,19 @@ bool           doCoast = false;
 bool           autoThrottle = false;
 static int     throttleUpSoundThreshold = 0;
 
-static bool calibUp = false;
+static int     calibState = 0;
+enum {
+  CALIB_CENTER = 1,
+  CALIB_UP,
+  CALIB_DOWN
+};
+static const char * const calibPrompts[4] = {
+    "  V",
+    "  H",
+    "V",
+    "H",
+};
+
 static bool calibIP = true;
 
 int         remBusy = 0;
@@ -297,11 +306,6 @@ static uint32_t calibKeyState = 0;
 #define CK_LONGPRESSEND     0x0008
 #define CK_ELONGPRESSSTART  0x0010
 #define CK_ELONGPRESSEND    0x0020
-/*
-static bool isCalibKeyPressed = false;
-static bool isCalibKeyLongPressed = false;
-static bool isCalibKeyChange = false;
-*/
 static bool isbuttonAKeyPressed = false;
 static bool isbuttonAKeyLongPressed = false;
 static bool isbuttonAKeyChange = false;
@@ -347,20 +351,28 @@ static bool          triggerP1NoLead = false;
 static unsigned long volchgnow = 0;
 static unsigned long brichgnow = 0;
 static unsigned long vischgnow = 0;
+static unsigned long mmtcdschgnow = 0;
 
 static unsigned long justBootedNow = 0;
 static bool          bootFlag = false;
 static bool          sendBootStatus = false;
 
+unsigned long        uploadSpinner = 0;
+unsigned long        lastSpinner = 0;
+
+static unsigned long pdsNow = 0;
+static int16_t       pdsSeg[3] = { 0 };
+
 static int           brakecnt = 0;
 
-static bool          havePOFFsnd = false;
-static bool          haveBOFFsnd = false;
-static bool          haveThUp = false;
-static const char *  powerOnSnd  = "/poweron.mp3";   // Default provided
-static const char *  powerOffSnd = "/poweroff.mp3";  // No default sound
-static const char *  brakeOnSnd  = "/brakeon.mp3";   // Default provided
-static const char *  brakeOffSnd = "/brakeoff.mp3";  // No default sound
+static bool          havePOFFsnd  = false;
+static bool          haveBOFFsnd  = false;
+static bool          haveThUp     = false;
+static const char *  powerOnSnd   = "/poweron.mp3";   // Default provided
+static const char *  powerOffSnd  = "/poweroff.mp3";  // No default sound
+static const char *  brakeOnSnd   = "/brakeon.mp3";   // Default provided
+static const char *  brakeOffSndF = "/brakeoff.mp3";  // No default sound; user can play on on off by option
+static const char *  brakeOffSnd  = brakeOffSndF;
 static const char *  throttleUpSnd = "/throttleup.mp3";   // Default built-in
 static char          brakeRem[]  = "/rbrake1.mp3";
 
@@ -368,6 +380,7 @@ static char          brakeRem[]  = "/rbrake1.mp3";
 #define BTTFN_VERSION              1
 #define BTTFN_SUP_MC            0x80
 #define BTTFN_SUP_ND            0x40
+#define BTTFN_SUP_DB            0x20
 #define BTTF_PACKET_SIZE          48
 #define BTTF_DEFAULT_LOCAL_PORT 1338
 #define BTTFN_POLL_INT          1300
@@ -397,6 +410,7 @@ static char          brakeRem[]  = "/rbrake1.mp3";
 #define BTTFN_NOT_REM_SPD  14
 #define BTTFN_NOT_SPD      15
 #define BTTFN_NOT_INFO     16
+#define BTTFN_NOT_PDS      17
 #define BTTFN_NOT_DATA     128  // bit only, not value
 #define BTTFN_REMCMD_PING       1   // Implicit "Register"/keep-alive
 #define BTTFN_REMCMD_BYE        2   // Forced unregister
@@ -416,6 +430,7 @@ static char          brakeRem[]  = "/rbrake1.mp3";
 #define BTTFN_TCDI1_OFF     0x0008
 #define BTTFN_TCDI1_NM      0x0010
 #define BTTFN_TCDI2_BUSY    0x0001
+uint32_t             (*t)(uint8_t *, uint32_t, uint32_t);
 static const uint8_t BTTFUDPHD[4] = { 'B', 'T', 'T', 'F' };
 static bool          useBTTFN = false;
 static WiFiUDP       bttfUDP;
@@ -425,7 +440,6 @@ static UDP*          remMcUDP;
 static byte          BTTFUDPBuf[BTTF_PACKET_SIZE];
 static byte          BTTFUDPTBuf[BTTF_PACKET_SIZE];
 static unsigned long BTTFNUpdateNow = 0;
-static unsigned long bttfnRemPollInt = BTTFN_POLL_INT;
 static unsigned long BTTFNTSRQAge = 0;
 static bool          BTTFNPacketDue = false;
 static bool          BTTFNWiFiUp = false;
@@ -433,6 +447,7 @@ static uint8_t       BTTFNfailCount = 0;
 static uint32_t      BTTFUDPID = 0;
 static unsigned long lastBTTFNpacket = 0;
 static unsigned long bttfnLastNotData = 0;
+static unsigned long BTTFNstartPolling = 0;
 static bool          BTTFNBootTO = false;
 static bool          haveTCDIP = false;
 static IPAddress     bttfnTcdIP;
@@ -440,6 +455,7 @@ static uint8_t       bttfnReqStatus = 0x52; // Request capabilities, status, spe
 static bool          TCDSupportsNOTData = false;
 static bool          TCDSupportsSSID = false;
 static bool          bttfnDataNotEnabled = false;
+static bool          BTTFNstopGrowInt = false;
 static uint32_t      tcdHostNameHash = 0;
 static byte          BTTFMCBuf[BTTF_PACKET_SIZE];
 static IPAddress     bttfnMcIP(224, 0, 0, 224);
@@ -453,6 +469,7 @@ char                 TCDSSID[8] = { 0 };
 uint8_t              TCDpwMarker = 0;
 //static bool          tcdSpdIsRotEnc = false;
 //static bool          tcdSpdIsRemote = false;
+//static bool          tcdSpdIsGPS    = false;
 static int16_t       currTCDSpeedOld = -2;
 bool                 displayTCDSMode = DEF_DISP_TCDS;
 static uint16_t      tcdSpeedP0 = 0, tcdSpeedP0Old = 1000;
@@ -463,6 +480,7 @@ static uint16_t      tcdSpdFake100 = 0;
 static unsigned long tcdSpdChgNow = 0;
 static unsigned long tcdClickNow = 0;
 static uint16_t      remSpdAtP0Start = 0;
+static bool          forceUpdate = false;
 static bool          triggerRefill = false;
 static int           throttleUpSoundThresholdP0 = 1;
 
@@ -495,7 +513,11 @@ static uint32_t commandQueue[16] = { 0 };
     ((a)[(b)+3]) = ((uint32_t)(c)) >> 24; 
 #endif 
 
+static void increaseVolume();
+static void decreaseVolume();
+static void play_dvolchg();
 static void displayVolume();
+
 static void increaseBrightness();
 static void decreaseBrightness();
 static void displayBrightness();
@@ -530,8 +552,6 @@ static void playBrakeWarning();
 
 static bool switchMusicFolder(uint8_t nmf, bool isSetup = false);
 
-static void volWasChanged();
-
 static void powKeyPressed();
 static void powKeyLongPressStop();
 static void brakeKeyPressed();
@@ -558,6 +578,7 @@ static void buttonPackActionLongPress(int i);
 #ifdef HAVE_MQTT
 static void mqtt_send_button_on(int i);
 static void mqtt_send_button_off(int i);
+static void mqtt_publish_custom(int event);
 #endif
 
 #ifdef HAVE_VOL_ROTENC
@@ -565,11 +586,12 @@ static void re_vol_reset();
 #endif
 
 static void myloop(bool withBTTFN);
+static void intDelay(unsigned long mydel);
 
 static bool bttfn_connected();
 static bool bttfn_trigger_tt(bool probe);
 //static void bttfn_remote_keepalive();
-static void bttfn_remote_send_combined(bool powerstate, bool brakestate, uint8_t speed);
+static void bttfn_remote_send_combined();
 static void bttfn_setup();
 static void bttfn_loop_quick();
 
@@ -577,24 +599,31 @@ void main_boot()
 {
 }
 
+static void rstCheckButton(int pin, bool &state, int& count, bool& lockOnMe)
+{
+    bool newState;
+    if(digitalRead(pin) != state) {
+        delay(50);
+        if((newState = digitalRead(pin)) != state) {
+            count++;
+            state = newState;
+            lockOnMe = true;
+        }
+    }
+}
+
 void main_boot2()
 {
-    int i = 9;
     #ifdef HAVE_PM
     int batType = 0, batCap = 0;
     #endif
-    const int8_t resetanim[10][4] = {
-        {  1,  0, 0, 0 },
-        { 32,  1, 0, 0 },
-        { 32, 32, 1, 0 },
-        { 32, 32, 2, 0 },
-        { 32, 32, 3, 0 },
-        { 32, 32, 4, 0 },
-        { 32,  4, 0, 0 },
-        {  4,  0, 0, 0 },
-        {  5,  0, 0, 0 },
-        {  6,  0, 0, 0 }
+    static const char * const resetanim[] = {
+        "-",
+        " -",
+        "  -",
+        " -"
     };
+    #define ANMXIDX ((sizeof(resetanim) / sizeof(resetanim[0])) - 1)
     
     // Init LEDs
 
@@ -639,7 +668,7 @@ void main_boot2()
     } else if(batCap < 1000 || batCap > 6000) {
         Serial.printf("Bad battery capacity %d, correcting to limit\n", batCap);
         if(batCap < 1000) batCap = 1000;
-        if(batCap > 6000) batCap = 6000;
+        else if(batCap > 6000) batCap = 6000;
     }
     
     if(!(usePwrMon = pwrMon.begin(usePwrMon, batType, (uint16_t)batCap))) {
@@ -653,62 +682,77 @@ void main_boot2()
     // Button A ("O.O") twice within 10 seconds
 
     // Pre-maturely init button IOs (initialized again later)
-    pinMode(CALIBB_IO_PIN, INPUT);
-    pinMode(BUTA_IO_PIN, INPUT);
+    pinMode(CALIBB_IO_PIN, INPUT_PULLUP);
+    pinMode(BUTA_IO_PIN, INPUT_PULLUP);
+    pinMode(BUTB_IO_PIN, INPUT_PULLUP);
     delay(50);
 
+    // Check if user wants to clear WiFi-AP-PW and static IP, or
+    // restore factory defaults.
     if(!digitalRead(CALIBB_IO_PIN)) {
         delay(50);
         if(!digitalRead(CALIBB_IO_PIN)) {
-
             unsigned long mnow = millis(), seqnow = 0;
-            bool ssState, newSSState;
-            int ssCount = 0;
+            bool ssState = true, stState = true, lockOnFAC = false, lockOnRST = false;
+            int ssCount = 0, tCount = 0, an = 0;
+            const char *ant = resetanim[0], *antt = NULL;
 
             remdisplay.on();
 
-            ssState = digitalRead(BUTA_IO_PIN);
+            while(!digitalRead(BUTA_IO_PIN)) {}
+            while(!digitalRead(BUTB_IO_PIN)) {}
 
             while(1) {
-
-                if(millis() - seqnow > 50) {
-                    seqnow = millis();
-                    remdisplay.setText((char *)resetanim[i--]);
-                    remdisplay.show();
-                    if(!i) i = 9;
+                delay(50);
+                if(!lockOnFAC) {
+                    rstCheckButton(BUTA_IO_PIN, ssState, ssCount, lockOnRST);
+                    tCount = 4;
+                }
+                if(!lockOnRST) {
+                    rstCheckButton(BUTB_IO_PIN, stState, ssCount, lockOnFAC);
+                    tCount = 10;
                 }
 
-                if((ssCount == 4) || (millis() - mnow > 10*1000)) break;
-
-                if(digitalRead(BUTA_IO_PIN) != ssState) {
-                    delay(50);
-                    if((newSSState = digitalRead(BUTA_IO_PIN)) != ssState) {
-                        ssCount++;
-                        ssState = newSSState;
+                if(ssCount < tCount) {
+                    if(millis() - seqnow > 50) {
+                        seqnow = millis();
+                        if(++an > ANMXIDX) an = 0;
+                        ant = resetanim[an];
                     }
+                } else if(ssCount == tCount) {
+                    ant = lockOnRST ? "RST" : "FAC";
                 } else {
-                    delay(50);
+                    ant = "---";
+                }
+                if(antt != ant) {
+                    antt = ant;
+                    remdisplay.setText(ant);
+                    remdisplay.show();
                 }
                 
+                if(ssCount > tCount)            break;
+                if(millis() - mnow > 10*1000)   break;
+                if(digitalRead(CALIBB_IO_PIN))  break;
             }
 
-            if(ssCount == 4) {
-
-                remdisplay.setText("RST");
-                remdisplay.show();
-
-                Serial.println("Deleting ip config; temporarily clearing AP mode WiFi password");
-    
-                deleteIpSettings();
-    
-                // Set AP mode password to empty (not written, only until reboot!)
-                settings.appw[0] = 0;
-
-                while(!digitalRead(CALIBB_IO_PIN)) { }
-            }
+            while(!digitalRead(CALIBB_IO_PIN)) {}
 
             remdisplay.clearBuf();
             remdisplay.show();
+
+            if(ssCount == tCount) {
+                if(lockOnRST) {
+                    Serial.println("Booting without static IP and without WiFi AP password");
+                    bootAPwithoutStaticIP = true;
+                    bootAPwithoutPW = true;
+                } else {
+                    Serial.println("Restoring factory defaults");
+                    resettofactorydefault();
+                    unmount_fs();
+                    delay(2000);
+                    esp_restart();
+                }
+            }
         }
     }
 
@@ -717,12 +761,6 @@ void main_boot2()
     #endif
         showWaitSequence();
     #ifdef HAVE_PM
-    }
-    #endif
-
-    #ifdef HAVE_CRSF
-    if(haveNewBoard) {
-        opModeCRSF = evalBool(settings.opMode);
     }
     #endif
 }
@@ -763,33 +801,20 @@ void main_setup()
         bttfnSeqCnt[i] = 1;
     }
 
-    buttonPackMomentary[0] = !evalBool(settings.bPb0Maint);
-    buttonPackMomentary[1] = !evalBool(settings.bPb1Maint);
-    buttonPackMomentary[2] = !evalBool(settings.bPb2Maint);
-    buttonPackMomentary[3] = !evalBool(settings.bPb3Maint);
-    buttonPackMomentary[4] = !evalBool(settings.bPb4Maint);
-    buttonPackMomentary[5] = !evalBool(settings.bPb5Maint);
-    buttonPackMomentary[6] = !evalBool(settings.bPb6Maint);
-    buttonPackMomentary[7] = !evalBool(settings.bPb7Maint);
-
-    buttonPackMtOnOnly[0] = evalBool(settings.bPb0MtO);
-    buttonPackMtOnOnly[1] = evalBool(settings.bPb1MtO);
-    buttonPackMtOnOnly[2] = evalBool(settings.bPb2MtO);
-    buttonPackMtOnOnly[3] = evalBool(settings.bPb3MtO);
-    buttonPackMtOnOnly[4] = evalBool(settings.bPb4MtO);
-    buttonPackMtOnOnly[5] = evalBool(settings.bPb5MtO);
-    buttonPackMtOnOnly[6] = evalBool(settings.bPb6MtO);
-    buttonPackMtOnOnly[7] = evalBool(settings.bPb7MtO);
-
+    for(int i = 0; i < 8; i++) {
+        buttonPackMomentary[i] = !evalBool(settings.bPbMaint[i]);
+        buttonPackMtOnOnly[i] = evalBool(settings.bPbMtO[i]);
+    }
+    
     #ifdef HAVE_MQTT
     for(int i = 0; i < PACK_SIZE; i++) {
         MQTTbuttonOnLen[i] = MQTTbuttonOffLen[i] = 0;
     }
     if(useMQTT) {
         for(int i = 0; i < PACK_SIZE; i++) {
-            if(*settings.mqttbt[i]) {
-                MQTTbuttonOnLen[i] = strlen(settings.mqttbo[i]);
-                MQTTbuttonOffLen[i] = strlen(settings.mqttbf[i]);
+            if(*mqttsettings.mqttbt[i]) {
+                MQTTbuttonOnLen[i] = strlen(mqttsettings.mqttbo[i]);
+                MQTTbuttonOffLen[i] = strlen(mqttsettings.mqttbf[i]);
             }
         }
     }
@@ -799,53 +824,19 @@ void main_setup()
     #ifdef REMOTE_DBG
     Serial.println("Probing for audio data on SD");
     #endif
-    if(check_allow_CPA()) {
+    if(check_NSPA()) {
         showWaitSequence();
         remBusy = 1;  // Force MP "off" state, if state happens to be sent
-        if(prepareCopyAudioFiles()) {
+        if(prepare_install_sp()) {
+            int oldVol = aud_state.curVolume;
+            if(!oldVol) aud_state.curVolume = DEFAULT_VOLUME;
             play_file("/_installing.mp3", PA_ALLOWSD);
             waitAudioDone(false);
+            aud_state.curVolume = oldVol;
         }
-        doCopyAudioFiles();
+        do_install_sp();
         // We never return here. The ESP is rebooted.
     }
-
-    #ifdef HAVE_CRSF
-    if(opModeCRSF) {
-        Serial.println("Control mode: ELRS/CRSF");
-
-        showUpd();
-
-        if((useBPack = butPack.begin())) {
-            butPack.setScanInterval(50);
-        } else {
-            #ifdef REMOTE_DBG
-            Serial.println("ButtonPack not detected");
-            #endif
-        }
-
-        crsf_begin(
-            (uint16_t)crsf_getPacketRate(atoi(settings.elrsPktRate)),
-            crsf_getSpeedUnits(atoi(settings.elrsSpdUnit)),
-            crsf_getTelemetryRatio(atoi(settings.elrsTlmRatio)),
-            crsf_getMaxPower(atoi(settings.elrsMaxPower)),
-            crsf_getDynamicPower(atoi(settings.elrsDynPower)),
-            useBPack ? &butPack : NULL,
-            useBPack,
-            &remdisplay,
-            &pwrled,
-            &bLvLMeter,
-            &remledStop,
-            usePwrLED,
-            useLvlMtr,
-            pwrLEDonFP,
-            LvLMtronFP,
-            wifiOnFakePowerOn
-        );
-        
-        return;
-    }
-    #endif
     
     // Init music player (don't check for SD here)
     switchMusicFolder(musFolderNum, true);
@@ -860,13 +851,32 @@ void main_setup()
     playClicks = evalBool(settings.playClick);
 
     havePOFFsnd = check_file_SD(powerOffSnd);
-    haveBOFFsnd = check_file_SD(brakeOffSnd);
+    if(!(haveBOFFsnd = check_file_SD(brakeOffSnd))) {
+        if(evalBool(settings.brakeOnOnOff)) {
+            brakeOffSnd = brakeOnSnd;
+            haveBOFFsnd = true;
+        }
+    }
     haveThUp = check_file_SD(throttleUpSnd);
 
-    // Initialize throttle
-    if(rotEnc.begin(true, haveNewBoard)) {
+    // Initialize throttle and other ADC input channels (if any)
+    if(!haveNewBoard) {
+        adcchannels = 0;
+    }
+
+    // Index 0 is always the prop-throttle
+    numadcchannels = 1;
+    adcChlVert[0] = 1;
+    adcChlIdx[0] = 0;
+    
+    if(rotEnc.begin(true, haveNewBoard, adcchannels, intDelay)) {
         useRotEnc = true;
+        if(adcchannels & 0x04) { adcChlVert[numadcchannels] = 0; adcChlIdx[numadcchannels++] = 3; } // hw chl 2 = right horiz
+        if(adcchannels & 0x02) { adcChlVert[numadcchannels] = 1; adcChlIdx[numadcchannels++] = 2; } // hw chl 1 = left vertical
+        if(adcchannels & 0x01) { adcChlVert[numadcchannels] = 0; adcChlIdx[numadcchannels++] = 1; } // hw chl 0 = left horiz
         loadCalib();
+        // adcChlIdx is used for doing calibration in a somewhat intuitive order: r-v, r-h, l-v, l-h
+        // rotenc.XXX(chnlIdx) calls: 0=ch3, 1=ch0, 2=ch1 3=ch2
     } else {
         Serial.println("ADC throttle not found");
     }
@@ -883,50 +893,40 @@ void main_setup()
     // Initialize switches and buttons
     powerswitch.begin(FPOWER_IO_PIN, true, true);  // active low, pullup
     powerswitch.setTiming(50, 50);
-    powerswitch.attachLongPressStart(powKeyPressed);
-    powerswitch.attachLongPressStop(powKeyLongPressStop);
+    powerswitch.attachLongPress(powKeyPressed, powKeyLongPressStop);
     powerswitch.scan();
 
     brake.begin(STOPS_IO_PIN, false, false);       // active high, pulldown on board    
     brake.setTiming(50, 50);
-    brake.attachLongPressStart(brakeKeyPressed);
-    brake.attachLongPressStop(brakeKeyLongPressStop);
+    brake.attachLongPress(brakeKeyPressed, brakeKeyLongPressStop);
     brake.scan();
 
     calib.begin(CALIBB_IO_PIN, true, true);        // active low, pullup
     calib.setTiming(50, 2000, 6000);
-    calib.attachPressDown(calibKeyPressed);
-    calib.attachPressEnd(calibKeyPressStop);
-    calib.attachLongPressStart(calibKeyLongPressStart);
-    calib.attachLongPressStop(calibKeyLongPressEnd);
-    calib.attachELongPressStart(calibKeyELongPressStart);
-    calib.attachELongPressStop(calibKeyELongPressEnd);
+    calib.attachPress(calibKeyPressed, calibKeyPressStop);
+    calib.attachLongPress(calibKeyLongPressStart, calibKeyLongPressEnd);
+    calib.attachELongPress(calibKeyELongPressStart, calibKeyELongPressEnd);
 
     // Button A ("O.O")
     buttonA.begin(BUTA_IO_PIN, true, true);        // active low, pullup
     buttonA.setTiming(50, 2000);
-    buttonA.attachPressDown(buttonAKeyPressed);
-    buttonA.attachPressEnd(buttonAKeyPressStop);
-    buttonA.attachLongPressStart(buttonAKeyLongPressed);
-    buttonA.attachLongPressStop(buttonAKeyPressed);
+    buttonA.attachPress(buttonAKeyPressed, buttonAKeyPressStop);
+    buttonA.attachLongPress(buttonAKeyLongPressed, buttonAKeyPressed);
 
     // Button B ("RESET")
-    buttonB.begin(BUTB_IO_PIN, true, true);            // active low, pullup
+    buttonB.begin(BUTB_IO_PIN, true, true);        // active low, pullup
     buttonB.setTiming(50, 2000);
-    buttonB.attachPressDown(buttonBKeyPressed);
-    buttonB.attachPressEnd(buttonBKeyPressStop);
-    buttonB.attachLongPressStart(buttonBKeyLongPressed);
-    buttonB.attachLongPressStop(buttonBKeyPressed);
+    buttonB.attachPress(buttonBKeyPressed, buttonBKeyPressStop);
+    buttonB.attachLongPress(buttonBKeyLongPressed, buttonBKeyPressed);
 
+    // Futaba Switches
     #ifdef ALLOW_DIS_UB
     if(!evalBool(settings.disBPack)) {
     #endif
         if((useBPack = butPack.begin())) {
             butPack.setScanInterval(50);
-            butPack.attachPressDown(butPackKeyPressed);
-            butPack.attachPressEnd(butPackKeyPressStop);
-            butPack.attachLongPressStart(butPackKeyLongPressed);
-            butPack.attachLongPressStop(butPackKeyLongPressStop);
+            butPack.attachPress(butPackKeyPressed, butPackKeyPressStop);
+            butPack.attachLongPress(butPackKeyLongPressed, butPackKeyLongPressStop);
             for(int i = 0; i < butPack.getPackSize(); i++) {
                 isbutPackKeyPressed[i] = false;
                 isbutPackKeyLongPressed[i] = false;
@@ -957,7 +957,7 @@ void main_setup()
     
     now = millis();
 
-    if(!haveAudioFiles) {
+    if(!haveSoundPack) {
         #ifdef REMOTE_DBG
         Serial.println("Current audio data not installed");
         #endif
@@ -1007,6 +1007,20 @@ void main_setup()
         }
     }
 
+    if(useRotEnc) {
+        for(int i = 0; i < numadcchannels; i++) {
+            if(!rotEnc.getCalibStatus(adcChlIdx[i])) {
+                remdisplay.on();
+                remdisplay.setText("CAL");
+                remdisplay.show();
+                mydelay(1000);
+                remdisplay.clearBuf();
+                remdisplay.show();
+                break;
+            }
+        }
+    }
+
     // Unset busy
     remBusy--;
 }
@@ -1015,22 +1029,9 @@ void main_loop()
 {
     unsigned long now = millis();
 
-    #ifdef HAVE_CRSF
-    if(opModeCRSF) {
-        #ifdef HAVE_PM
-        battWarn = pwrMon.loop();
-        #else
-        battWarn = 0;
-        #endif
-        crsf_loop(battWarn);
-        
-        return;
-    }
-    #endif
-
     if(triggerCompleteUpdate) {
         triggerCompleteUpdate = false;
-        bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+        bttfn_remote_send_combined();
     }
 
     #ifdef HAVE_PM
@@ -1117,12 +1118,15 @@ void main_loop()
 
                 // power LED and level meter
                 condPLEDaBLvl(true, true);
-  
-                csf &= ~CSF_CALIBMD;    // Cancel calibration
+
+                if(csf & CSF_CALIBMD) {
+                    csf &= ~CSF_CALIBMD;    // Cancel calibration
+                    loadCalib();            // Restore from storage
+                }
 
                 offDisplayTimer = false;
 
-                etmr = false;
+                enow = 0;
 
                 // Re-connect if we're in AP mode but
                 // there is a configured WiFi network
@@ -1157,10 +1161,6 @@ void main_loop()
                     // Do NOT play sound
                 }
 
-                //if(powerMaster) {
-                //    bttfn_remote_send_combined(powerState, brakeState, currSpeed);
-                //}
-
                 remdisplay.blink(false);
                 remdisplay.on();
                 remdisplay.setSpeed(currSpeedF);
@@ -1181,7 +1181,7 @@ void main_loop()
                 doPrepareTT = false;
                 doWakeup = false;
 
-                bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                bttfn_remote_send_combined();
 
                 play_file(powerOnSnd, PA_INTRMUS|PA_ALLOWSD|PA_DYNVOL);
             }
@@ -1219,7 +1219,7 @@ void main_loop()
 
                 flushDelayedSave();
 
-                bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                bttfn_remote_send_combined();
 
                 if(havePOFFsnd) {
                     play_file(powerOffSnd, PA_INTRMUS|PA_ALLOWSD|PA_DYNVOL);
@@ -1259,7 +1259,7 @@ void main_loop()
             brakeState = isBrakeKeyPressed;
             cancelBrakeWarning = !brakeState;
             brakeWarning = false;
-            bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+            bttfn_remote_send_combined();
             sendBootStatus = false;
 
             if(!(csf & CSF_TT)) {
@@ -1373,7 +1373,7 @@ void main_loop()
                     displayVolume();
                     offDisplayTimer = true;
                     offDisplayNow = volchgtimer = millisNonZero();
-                    play_file("/volchg.mp3", PA_INTRMUS|PA_ALLOWSD);
+                    playVolChgSound();
                 }
             } else if(isbuttonAKeyLongPressed) {
                 if(ooresBri) {
@@ -1388,7 +1388,7 @@ void main_loop()
                     powerMaster = true;
                     updateVisMode();
                     triggerSaveVis();
-                    bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                    bttfn_remote_send_combined();
                     play_file("/pmon.mp3", PA_INTRMUS|PA_ALLOWSD);
                 }
             }
@@ -1439,7 +1439,7 @@ void main_loop()
                     displayVolume();
                     offDisplayTimer = true;
                     offDisplayNow = volchgtimer = millisNonZero();
-                    play_file("/volchg.mp3", PA_INTRMUS|PA_ALLOWSD);
+                    playVolChgSound();
                 }
             } else if(isbuttonBKeyLongPressed) {
                 if(ooresBri) {
@@ -1454,7 +1454,7 @@ void main_loop()
                     powerMaster = false;
                     updateVisMode();
                     triggerSaveVis();
-                    bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                    bttfn_remote_send_combined();
                     play_file("/pmoff.mp3", PA_INTRMUS|PA_ALLOWSD);
                 }
             }
@@ -1462,14 +1462,14 @@ void main_loop()
     }
 
     // Calibration button:
-    //    Fake-power is off: Throttle calibration
-    //        - Short press registers current position as "center" (zero) position.
-    //        - Long press enters calib mode for full throttle forward and backward:
-    //             * When "UP" is displayed: Hold throttle full up, 
-    //             * short-press calibration button, 
-    //             * When "DN" is displayed: Hold throttle full down, 
-    //             * short-press calibration button.
-    //          If calib button is long-pressed during calib mode, calibration is cancelled
+    //    Fake-power is off: Stick calibration
+    //        Long press enters calib mode: Hold until double-beep, release. Display shows "CAL".
+    //          If more than one ADC channel is used, the stick and direction to calibrate next is 
+    //          shown by "H" or "V"  on the left or right side of the display. Afterwards, the required
+    //          stick position is indicated by either top, center or bottom bar for vertical direction, or 
+    //          "0" or a bar to the left or right for horizontal.
+    //          Put stick in requested position (center, top, bottom, or center, left, right), and 
+    //          (briefly) press Calibration.
     //        No calibration as long as there is a battery warning.
     //    Fake-power on:
     //        Short press: Reset speed to 0
@@ -1487,75 +1487,95 @@ void main_loop()
                 calibKeyState = 0;
             } else if(calibKeyState & CK_PRESSED) {
                 if(csf & CSF_CALIBMD) {
-                    if(calibUp) {
-                        if(useRotEnc && rotEnc.setMaxStepsUp(0)) {
-                            remdisplay.setText("DN");
+                    int err = 0;
+                    switch(calibState) {
+                    case CALIB_CENTER:
+                        rotEnc.zeroPos(adcChlIdx[calibChannelIdx], true);
+                        remdisplay.setText(adcChlVert[calibChannelIdx] ? " \1" : "I");
+                        remdisplay.show();
+                        calibState = CALIB_UP;
+                        break;
+                    case CALIB_UP:
+                        if(rotEnc.setMaxStepsUp(adcChlIdx[calibChannelIdx])) {
+                            remdisplay.setText(adcChlVert[calibChannelIdx] ? " \4" : "  1");
                             remdisplay.show();
-                            calibUp = false;
+                            calibState = CALIB_DOWN;
                         } else {
-                            remdisplay.setText("ERR");
-                            remdisplay.show();
-                            offDisplayTimer = true;
-                            offDisplayNow = millis();
-                            csf &= ~CSF_CALIBMD;
-                            condPLEDaBLvl(false, false);
+                            err = 1;
                         }
-                    } else {
-                        if(useRotEnc && rotEnc.setMaxStepsDown(0)) {
-                            csf &= ~CSF_CALIBMD;
-                            saveCalib();
-                            remdisplay.clearBuf();
-                            remdisplay.show();
-                            remdisplay.off();
-                            currTCDSpeedOld = -2;   // force speed display update
+                        break;
+                    case CALIB_DOWN:
+                        if(rotEnc.setMaxStepsDown(adcChlIdx[calibChannelIdx])) {
+                            rotEnc.setCalibStatus(adcChlIdx[calibChannelIdx], 1);
+                            calibChannelIdx++;
+                            if(calibChannelIdx >= numadcchannels) {
+                                csf &= ~CSF_CALIBMD;
+                                saveCalib();
+                                remdisplay.clearBuf();
+                                remdisplay.show();
+                                remdisplay.off();
+                                condPLEDaBLvl(false, false);
+                                currTCDSpeedOld = -2;   // force speed display update
+                            } else {
+                                remdisplay.setText(calibPrompts[adcChlIdx[calibChannelIdx]]);
+                                remdisplay.show();
+                                delay(2000);
+                                remdisplay.setText(adcChlVert[calibChannelIdx] ? " -" : " 0");
+                                remdisplay.show();
+                                calibState = CALIB_CENTER;
+                            }
                         } else {
-                            remdisplay.setText("ERR");
-                            remdisplay.show();
-                            offDisplayTimer = true;
-                            offDisplayNow = millis();
-                            csf &= ~CSF_CALIBMD;
+                            err = 1;
                         }
+                        break;
+                    }
+                    if(err) {
+                        remdisplay.setText("ERR");
+                        remdisplay.show();
+                        offDisplayTimer = true;
+                        offDisplayNow = millis();
+                        csf &= ~CSF_CALIBMD;
                         condPLEDaBLvl(false, false);
+                        loadCalib();  // Restore from storage
                     }
                 } else {
-                    condPLEDaBLvl(true, true);
-                    remdisplay.setText("CAL");
-                    remdisplay.show();
-                    remdisplay.on();
-                    delay((pwrLEDonFP || LvLMtronFP) ? 2000 : 200);    // Stabilize voltage after turning on display, LED, level meter
-                    offDisplayTimer = true;
-                    offDisplayNow = millis();
-                    if(useRotEnc) {
-                        rotEnc.zeroPos(true);
-                        if(!rotEnc.dynZeroPos()) {
-                            saveCalib();
-                        } 
-                    }
-                    condPLEDaBLvl(false, false);
+                    // Pressed while not in Calib Mode
+                    // NIL
                 }
             } else if(calibKeyState & CK_LONGPRESSSTART) {
                 play_file("/buttonl.mp3", PA_INTRMUS|PA_ALLOWSD);
             } else if(calibKeyState & CK_LONGPRESSEND) {
-                if(csf & CSF_CALIBMD) {
-                    csf &= ~CSF_CALIBMD;
-                    remdisplay.clearBuf();
-                    remdisplay.show();
-                    remdisplay.off();
-                    condPLEDaBLvl(false, false);
-                    currTCDSpeedOld = -2;   // force speed display update
-                } else {
-                    csf |= CSF_CALIBMD;
-                    offDisplayTimer = false;
-                    condPLEDaBLvl(true, true);
-                    if(pwrLEDonFP || LvLMtronFP) {
-                        showWaitSequence();
+                if(useRotEnc) {
+                    if(!(csf & CSF_CALIBMD)) {
+                        csf |= CSF_CALIBMD;
+                        offDisplayTimer = false;
+                        condPLEDaBLvl(true, true);
+                        remdisplay.setText("CAL");
+                        remdisplay.show();
                         remdisplay.on();
+                        // Stabilize voltage after turning on display, LED, level meter
                         delay(2000);
+                        calibChannelIdx = 0;
+                        if(numadcchannels > 1) {
+                            remdisplay.setText(calibPrompts[adcChlIdx[calibChannelIdx]]);
+                            remdisplay.show();
+                            delay(2000);
+                        }
+                        remdisplay.setText(adcChlVert[calibChannelIdx] ? " -" : " 0");
+                        remdisplay.show();
+                        calibState = CALIB_CENTER;
+                    } else {
+                        // Long press while in calib mode: Cancel Calibration
+                        remdisplay.setText("CAN");
+                        remdisplay.show();
+                        offDisplayTimer = true;
+                        offDisplayNow = millis();
+                        csf &= ~CSF_CALIBMD;
+                        condPLEDaBLvl(false, false);
+                        loadCalib();  // Restore from storage
                     }
-                    remdisplay.setText("UP");
-                    remdisplay.show();
-                    remdisplay.on();
-                    calibUp = true;
+                } else {
+                    // No rotEnc: No reactiom
                 }
             } else if(calibKeyState & CK_ELONGPRESSSTART) {
                 play_file("/buttonel.mp3", PA_INTRMUS|PA_ALLOWSD);
@@ -1570,7 +1590,7 @@ void main_loop()
                         currSpeed = 0;
                         csf &= ~CSF_KEEPCOUNTING;
                         triggerTTonThrottle = 0;
-                        bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                        bttfn_remote_send_combined();
                         doForceDispUpd = true;
                     }
                 } else if(calibKeyState & CK_LONGPRESSSTART) {
@@ -1639,6 +1659,8 @@ void main_loop()
 
     // CSF_TCDINP0 is set while CSF_TT is still unset
     // CSF_INTP0 is set while CSF_TT is already set
+
+    rotEnc.loop();
 
     // Scan throttle position
     if(triggerTTonThrottle) {
@@ -1731,16 +1753,17 @@ void main_loop()
             }
 
             if(tidx < tas - 1 || throttlePos >= 0 || currSpeedF) {
+                enow = 0;
                 etmr = false;
-            } else if(!etmr) {
-                etmr = true;
-                enow = millis();
+            } else if(!enow && !etmr) {
+                enow = millisNonZero();
             }
-            if(etmr && millis() - enow > 5000) {
-                etmr = false;
+            if(enow && (millis() - enow > 5000)) {
+                enow = 0;
+                etmr = true;
                 play_file("/tmd.mp3", 0);
             }
-            
+           
             if(!lockThrottle) {
                 if(millis() - lastSpeedUpd > accelDelay) {
                     int sbf = currSpeedF;
@@ -1786,7 +1809,7 @@ void main_loop()
                     if(currSpeedF != sbf) {
                         currSpeed = currSpeedF / 10;
                         if(currSpeed != sb) {
-                            bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                            bttfn_remote_send_combined();
                             if(throttlePos > 0) {
                                 play_click();
                             }
@@ -1954,6 +1977,9 @@ void main_loop()
 
                 if(!TTFlag && !triggerP1NoLead && currSpeedF > triggerP1) {
                     play_file("/travelstart.mp3", PA_INTRMUS|PA_ALLOWSD|PA_DYNVOL, TT_SOUND_FACT);
+                    #ifdef HAVE_MQTT
+                    mqtt_publish_custom(MQTT_SA_TT);
+                    #endif
                     TTFlag = true;
                 }
 
@@ -1961,6 +1987,9 @@ void main_loop()
 
                 if(triggerP1NoLead) {
                     play_file("/travelstart2.mp3", PA_INTRMUS|PA_ALLOWSD|PA_DYNVOL, TT_SOUND_FACT);
+                    #ifdef HAVE_MQTT
+                    mqtt_publish_custom(MQTT_SA_TT);
+                    #endif
                 }
 
                 csf &= ~(CSF_TCDINP0|CSF_INTP0|CSF_TTP0);
@@ -2001,7 +2030,7 @@ void main_loop()
                         // Reset speed to 0, so TCD counts down
                         currSpeedF = 0;
                         currSpeed = 0;
-                        bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                        bttfn_remote_send_combined();
                       
                         TTFlag = true;
                     }
@@ -2015,7 +2044,7 @@ void main_loop()
                         // Reset speed to 0, so TCD counts down
                         currSpeedF = 0;
                         currSpeed = 0;
-                        bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                        bttfn_remote_send_combined();
                     }
 
                     csf &= ~CSF_TTP1;
@@ -2041,7 +2070,7 @@ void main_loop()
                         // running a stand-alone TT
                         currSpeedF = 0;
                         currSpeed = 0;
-                        bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+                        bttfn_remote_send_combined();
                       
                         TTFlag = true;
                     }
@@ -2054,6 +2083,10 @@ void main_loop()
                     //if(playTTsounds) {
                         play_file("/timetravel.mp3", PA_INTRMUS|PA_ALLOWSD|PA_DYNVOL);
                     //}
+
+                    #ifdef HAVE_MQTT
+                    mqtt_publish_custom(MQTT_SA_RE);
+                    #endif
     
                     TTstart = now;
                     TTFlag = false;
@@ -2070,7 +2103,7 @@ void main_loop()
 
             if(TTFlag || networkAbort) {
             
-                // Lock accel until lever is in zero-pos
+                // Lock accel until stick is in zero-pos
                 lockThrottle = true;
 
                 doForceDispUpd = true;
@@ -2105,8 +2138,9 @@ void main_loop()
     now = millis();
 
     // This serves as our KEEP_ALIVE
-    if((now - lastCommandSent > 10*1000) || triggerRefill) {
-        bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+    if((now - lastCommandSent > 10*1000) || forceUpdate) {
+        bttfn_remote_send_combined();
+        forceUpdate = false;
     }
 
     // If network is interrupted, return to stand-alone
@@ -2115,10 +2149,20 @@ void main_loop()
             ((lastBTTFNpacket && (now - lastBTTFNpacket > 30*1000)) ||
              (!BTTFNBootTO && !lastBTTFNpacket && (now - powerupMillis > 60*1000))) ) {
             lastBTTFNpacket = 0;
+            BTTFNstartPolling = millis();
+            BTTFNstopGrowInt = false;
             BTTFNBootTO = true;
             tcdCurrSpeed = -1;
+            stop_seg(0); // Stop dialog segment
+            pdsNow = 0;
             // P0 expires automatically
         }
+    }
+
+    if(adcchannels) {
+        if(adcchannels & 4) gimbals[0] = rotEnc.getGimbalPos(1);
+        if(adcchannels & 2) gimbals[1] = rotEnc.getGimbalPos(2);
+        if(adcchannels & 1) gimbals[2] = rotEnc.getGimbalPos(3);
     }
 
     // Poll RotEnv for volume. Don't in calibmode, P0 or during acceleration
@@ -2129,15 +2173,13 @@ void main_loop()
         if(oldVol != aud_state.curVolume) {
             volchgnow = milliNonZero();
             storeCurVolume();
-            if((csf & CSF_OFF) && (!(csf & CSF_TT))) {    // TT?
-                play_file("/volchg.mp3", PA_INTRMUS|PA_ALLOWSD);
-            }
+            playVolChgSound();
         }
     }
     #endif
 
     if((!(csf & (CSF_TCDINP0|CSF_TT|CSF_CALIBMD|CSF_KEEPCOUNTING))) && !throttlePos) {
-        // Save on-the-fly settings 8/3 seconds after last change
+        // Save on-the-fly settings 8/5 seconds after last change
         now = millis();
         if(brichgnow && (now - brichgnow > 8000)) {
             brichgnow = 0;
@@ -2147,16 +2189,34 @@ void main_loop()
             volchgnow = 0;
             saveCurVolume();
         }
-        if(vischgnow && (now - vischgnow > 3000)) {
+        if(vischgnow && (now - vischgnow > 5000)) {
             vischgnow = 0;
             saveVis();
+        }
+        if(mmtcdschgnow && (now - mmtcdschgnow > 5000)) {
+            mmtcdschgnow = 0;
+            saveMMandTCDS();
+        }
+    }
+
+    if(pdsNow) {
+        pdsNow = 0;
+        if((!(csf & (CSF_OFF|CSF_TCDINP0|CSF_TT|CSF_CALIBMD|CSF_KEEPCOUNTING))) && !throttlePos) {
+            if(!pdsSeg[0]) {
+                stop_seg(pdsSeg[1]);
+            } else {
+                uint32_t f = (pdsSeg[0] & 0x0100) ? PA_LOOP : 0;
+                float   vf = (float)((uint16_t)pdsSeg[0] >> 9) / 100.0f;
+                pdsSeg[0] &= 0x00ff;
+                play_file((const char *)pdsSeg, f|PA_DCSEGS|PA_DIAGVOL|PA_INTRMUS, vf);
+            }
         }
     }
 
     if(bootFlag) {
         bootFlag = false;
         if(sendBootStatus) {
-            bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+            bttfn_remote_send_combined();
             sendBootStatus = false;
         }
     }
@@ -2176,6 +2236,22 @@ void flushDelayedSave()
         vischgnow = 0;
         saveVis();
     }
+    if(mmtcdschgnow) {
+        mmtcdschgnow = 0;
+        saveMMandTCDS();
+    }
+}
+
+void volWasChanged(bool actualVol)
+{
+    #ifdef HAVE_VOL_ROTENC
+    re_vol_reset();
+    #endif
+    #ifdef HAVE_MQTT_MP
+    if(actualVol) mp_sendStatus();
+    #endif
+    volchgnow = millisNonZero();
+    storeCurVolume();
 }
 
 static void chgVolume(int d)
@@ -2187,24 +2263,37 @@ static void chgVolume(int d)
 
     if(aud_state.curVolume != nv) {
         aud_state.curVolume = nv;
-    
-        volchgnow = millisNonZero();
-        storeCurVolume();
-
-        #ifdef HAVE_MQTT_MP
-        mp_sendStatus();
-        #endif
+        volWasChanged();
     }
 }
 
-void increaseVolume()
+static void increaseVolume()
 {
     chgVolume(1);
 }
 
-void decreaseVolume()
+static void decreaseVolume()
 {
     chgVolume(-1);
+}
+
+void playVolChgSound()
+{
+    if((csf & CSF_OFF) || ((!(csf & (CSF_TT|CSF_TCDINP0|CSF_CALIBMD|CSF_KEEPCOUNTING))) && !throttlePos)) {
+        if(audioFreeExpVolChg()) {
+            play_file("/volchg.mp3", PA_VOLCHG|PA_ALLOWSD);
+        }
+    }
+}
+
+static void play_dvolchg()
+{
+    const int16_t segs[2] = { 1, 30 };
+
+    mp_stop(true);
+    stopAudio();
+                
+    play_file((const char *)segs, PA_DCSEGS|PA_DIAGVOL|PA_VOLCHG);
 }
 
 static void displayVolume()
@@ -2257,7 +2346,7 @@ static void disectVisMode()
 
 void disectOldVisMode()
 {
-    movieMode      = !!(visMode & (1<<VISB_MOV_MD));
+    movieMode       = !!(visMode & (1<<VISB_MOV_MD));
     displayTCDSMode = !!(visMode & (1<<VISB_DTCDS));
     disectVisMode();
 }
@@ -2265,9 +2354,9 @@ void disectOldVisMode()
 void updateVisMode()
 {
     visMode = 0;
-    if(autoThrottle)   visMode |= (1<<VISB_AT);
-    if(doCoast)        visMode |= (1<<VISB_COAST);
-    if(powerMaster)    visMode |= (1<<VISB_PWRM);
+    if(autoThrottle) visMode |= (1<<VISB_AT);
+    if(doCoast)      visMode |= (1<<VISB_COAST);
+    if(powerMaster)  visMode |= (1<<VISB_PWRM);
 }
 
 static void triggerSaveVis()
@@ -2283,6 +2372,7 @@ void setAutoThrottle(bool isOn)
     updateVisMode();
     triggerSaveVis();
 }
+
 static void toggleAutoThrottle()
 {
     setAutoThrottle(!autoThrottle);
@@ -2294,6 +2384,7 @@ void setCoast(bool isOn)
     updateVisMode();
     triggerSaveVis();
 }
+
 static void toggleCoast()
 {
     setCoast(!doCoast);
@@ -2305,15 +2396,19 @@ static void togglePwrMst()
     updateVisMode();
     triggerSaveVis();
 
-    bttfn_remote_send_combined(powerState, brakeState, currSpeed);
+    bttfn_remote_send_combined();
 }
 
 void setMovieMode(bool isOn)
 {
-    movieMode = isOn;
-    saveMovieMode();
-    updateConfigPortalVis2Values();
+    if(movieMode != isOn) {
+        movieMode = isOn;
+        storeMovieMode();
+        mmtcdschgnow = millisNonZero();
+        updateConfigPortalVis2Values();
+    }
 }
+
 static void toggleMovieMode()
 {
     setMovieMode(!movieMode);
@@ -2321,12 +2416,23 @@ static void toggleMovieMode()
 
 void setDisplayTCDS(bool isOn)
 {
-    displayTCDSMode = isOn;
-    savedisplayTCDSMode();
-    updateConfigPortalVis2Values();
+    if(displayTCDSMode != isOn) {
+        displayTCDSMode = isOn;
+        storeMovieMode();
+        mmtcdschgnow = millisNonZero();
+        updateConfigPortalVis2Values();
 
-    if((csf & CSF_OFF) && displayTCDSMode) {
-        currTCDSpeedOld = -2;   // force speed display update
+        if(csf & CSF_OFF) {
+            if(displayTCDSMode) {
+                // force speed display update
+                currTCDSpeedOld = -2;   
+            }
+            // Info only important for TCD while
+            // we're off. Can wait otherwise.
+            // (Used to determine time travel
+            // sequence type [withspeedo])
+            forceUpdate = true;    
+        }
     }
 }
 static void toggleDisplayTCDS()
@@ -2428,6 +2534,9 @@ static void timeTravel(bool networkTriggered, uint16_t P0Dur, uint16_t P1Dur)
 
             // P0Dur is zero, play sound here (as P0 is practically jumped over)
             play_file("/travelstart2.mp3", PA_INTRMUS|PA_ALLOWSD|PA_DYNVOL, TT_SOUND_FACT);
+            #ifdef HAVE_MQTT
+            mqtt_publish_custom(MQTT_SA_TT);
+            #endif
             
         }
         
@@ -2435,7 +2544,7 @@ static void timeTravel(bool networkTriggered, uint16_t P0Dur, uint16_t P1Dur)
 
     P1_maxtimeout = P1Dur + 3000;
 
-    etmr = false;
+    enow = 0;
 
     #ifdef REMOTE_DBG
     Serial.printf("P0 duration is %d, P1 %d\n", P0duration, P1duration);
@@ -2465,6 +2574,33 @@ void endWaitSequence()
     remdisplay.clearBuf();
     remdisplay.show();
     doForceDispUpd = true;
+}
+
+void doUploadSpinner(int doStart, int progress)
+{
+    unsigned long now = millis();
+    char spinner[] = "\78\7";
+    char prog[4];
+    char *sp = spinner;
+
+    if(doStart) {
+        uploadSpinner = 0;
+    } else {
+        if(now - lastSpinner < 500) return;
+        spinner[1] = 10 + uploadSpinner;
+        uploadSpinner++; 
+        uploadSpinner &= 3;
+        if(progress >= 0 && progress <= 99) {
+            prog[0] = (progress / 10) + '0';
+            prog[1] = (progress % 10) + '0';
+            prog[2] = '&';
+            prog[3] = 0;
+            sp = prog;
+        }
+    }
+    lastSpinner = now;
+    remdisplay.setText(sp);
+    remdisplay.show();
 }
 
 void showCopyError()
@@ -2497,15 +2633,15 @@ static void showUpd()
 
 static void prepareTT()
 {
-    // We do nothing here.
+    // Stop dialog segment
+    stop_seg(0);
+
     doPrepareTT = false;
 }
 
 // Wakeup: Sent by TCD upon entering dest date,
 // return from tt, triggering delayed tt via ETT
-// For audio-visually synchronized behavior
-// >>> Also called when RotEnc speed is changed, so
-//     could ignore if we are not Speed master
+// and when the Remote becomes speedmaster.
 static void wakeup()
 {
     // We do nothing here.
@@ -2538,6 +2674,10 @@ static void execute_remote_command()
         }
         if(!command) return;
     }
+
+    #ifdef REMOTE_DBG
+    Serial.printf("command %d\n", command);
+    #endif
 
     if(command < 10) {                                // 700x
 
@@ -2595,7 +2735,6 @@ static void execute_remote_command()
             break;
         case 61:                                      // 7061  enable/disable "display TCD speed while fake-off"
             toggleDisplayTCDS();
-            triggerCompleteUpdate = true;
             break;
         case 62:                                      // 7062  enable/disable autoThrottle
             toggleAutoThrottle();
@@ -2651,17 +2790,27 @@ static void execute_remote_command()
 
             // Allowed while off
 
-            command -= 300;                           // 7300-7320/7399: Set fixed volume level
-            if(command == 99) {
-                // nada
-            } else if(command <= VOL_LEVELS - 1) {
+            command -= 300;                           // 7300-7320/7399: Set volume level
+            if(command <= VOL_LEVELS - 1) {
                 if(aud_state.curVolume != command) {
                     aud_state.curVolume = command;
                     volWasChanged();
                 }
+                playVolChgSound();
             } else if(command == 50 || command == 51) { // 7350/7351: Disable/enable acceleration click sound
                 playClicks = (command == 51);
             }
+
+        } else if(command >= 800 && command <= (800 + VOL_LEVELS - 1)) {
+
+            // Allowed while off
+
+            command -= 800;                             // 7800-7820: Set dialog volume level
+            if(dialogVol != command) {
+                dialogVol = command;
+                volWasChanged(false);
+            }
+            if(dialogVol > 0) play_dvolchg();
 
         } else if(command >= 400 && command <= 415) {
 
@@ -2716,14 +2865,13 @@ static void execute_remote_command()
             }
         }
 
-    } else if(command < 10000) {                      // MQTT/internal commands
+    } else if(command < 10000) {                      // MQTT/DB/internal commands
 
         if(!injected) {
         
             command -= 1000;
             
             switch(command) {
-            #ifdef HAVE_MQTT
             case 1:
                 if(csf & CSF_OFF) return;
                 stop_key();
@@ -2763,25 +2911,18 @@ static void execute_remote_command()
                 if(haveMusic) mp_prev(mpActive);
                 break;
             case 18:
-                if(csf & CSF_OFF) return;
-                if(aud_state.curVolume < VOL_LEVELS - 1) {
-                    aud_state.curVolume++;
-                    volWasChanged();
-                }
+                increaseVolume();
+                playVolChgSound();
                 break;
             case 19:
-                if(csf & CSF_OFF) return;
-                if(aud_state.curVolume > 0) {
-                    aud_state.curVolume--;
-                    volWasChanged();
-                }
+                decreaseVolume();
+                playVolChgSound();
                 break;
-            #ifdef HAVE_MQTT_MP
-            case 21:
+            case 22:
+                #ifdef HAVE_MQTT_MP
                 mp_sendStatus(1);
+                #endif
                 break;
-            #endif
-            #endif
             // Internal commands
             case 900:
                 if((millis() - brakeWarningNow < 2000) && !cancelBrakeWarning) {
@@ -2793,10 +2934,15 @@ static void execute_remote_command()
         }
         
     } else {
-      
+
+        bool temp = true;
+        
         switch(command) {
-        case 53281:                               // 7053281: Toggle "update available" signal at boot
-            showUpdAvail = !showUpdAvail;
+        case 53280:                               // 7053280: Disable "update available" signal at boot
+            temp = false;
+            // fall through
+        case 53281:                               // 7053281: Enable "update available" signal at boot
+            showUpdAvail = temp;
             saveUpdAvail();
             updateConfigPortalUpdValues();
             break;
@@ -2806,16 +2952,6 @@ static void execute_remote_command()
                 prepareReboot();
                 delay(1000);
                 esp_restart();
-            }
-            break;
-        case 123456:
-            flushDelayedSave();
-            if(!injected) {
-                deleteIpSettings();               // 7123456: deletes IP settings
-                if(settings.appw[0]) {
-                    settings.appw[0] = 0;         //          and clears AP mode WiFi password
-                    write_settings();
-                }
             }
             break;
         default:                                  // 7888xxx: goto track #xxx
@@ -2949,7 +3085,7 @@ static void wifiOnFakePowerOn(bool showWait)
 }
 
 static void play_startup()
-{    
+{
     blockScan++;
     remdisplay.setSpeed(0);
     remdisplay.show();
@@ -3050,18 +3186,6 @@ static bool switchMusicFolder(uint8_t nmf, bool isSetup)
     }
 
     return waitShown;
-}
-
-static void volWasChanged()
-{
-    #ifdef HAVE_VOL_ROTENC
-    re_vol_reset();
-    #endif
-    #ifdef HAVE_MQTT_MP
-    mp_sendStatus();
-    #endif
-    volchgnow = millisNonZero();
-    storeCurVolume();
 }
 
 void waitAudioDone(bool withBTTFN)
@@ -3174,7 +3298,7 @@ static void butPackKeyPressed(int i)
         #ifdef HAVE_MQTT
         mqtt_send_button_on(i);
         #endif
-        if(refillButton == i + 1) triggerRefill = true;
+        if(refillButton == i + 1) triggerRefill = forceUpdate = true;
     }
 }
 
@@ -3202,7 +3326,7 @@ static void butPackKeyLongPressed(int i)
         #ifdef HAVE_MQTT
         mqtt_send_button_on(i);
         #endif
-        if(refillButton == i + 1) triggerRefill = true;
+        if(refillButton == i + 1) triggerRefill = forceUpdate = true;
     }
     isbutPackKeyChange[i] = true;
 }
@@ -3283,7 +3407,7 @@ static void mqtt_send_button_on(int i)
     if(!MQTTbuttonOnLen[i] || (csf & CSF_OFF))
         return;
 
-    mqttPublish(settings.mqttbt[i], settings.mqttbo[i], MQTTbuttonOnLen[i]);
+    mqttPublish(mqttsettings.mqttbt[i], mqttsettings.mqttbo[i], MQTTbuttonOnLen[i]);
 }
 
 static void mqtt_send_button_off(int i)
@@ -3291,7 +3415,27 @@ static void mqtt_send_button_off(int i)
     if(!MQTTbuttonOffLen[i] || (csf & CSF_OFF))
         return;
 
-    mqttPublish(settings.mqttbt[i], settings.mqttbf[i], MQTTbuttonOffLen[i]);
+    mqttPublish(mqttsettings.mqttbt[i], mqttsettings.mqttbf[i], MQTTbuttonOffLen[i]);
+}
+
+static void mqtt_publish_custom(int event)
+{
+    char *topic = mqttsettings.mqsa_t_tt, *msg;
+    switch(event) {
+    case MQTT_SA_TT:
+        msg = mqttsettings.mqsa_m_tt;
+        break;
+    case MQTT_SA_RE:
+        msg = mqttsettings.mqsa_m_re;
+        break;
+    default:
+        return;
+    }
+
+    if(!*topic || !*msg)
+        return;
+
+    mqttPublish(topic, msg, strlen(msg) + 1);
 }
 #endif
 
@@ -3329,6 +3473,12 @@ void mydelay(unsigned long mydel, bool withBTTFN)
     }
 }
 
+// Used in polling hw, for instance
+static void intDelay(unsigned long mydel)
+{
+    mydelay(mydel, false);
+}
+
 unsigned long millisNonZero()
 {
     unsigned long now = millis();
@@ -3354,9 +3504,12 @@ static bool check_packet(uint8_t *buf)
     return (buf[BTTF_PACKET_SIZE - 1] == a);
 }
 
-void addCmdQueue(uint32_t command)
+bool addCmdQueue(uint32_t command)
 {
-    if(!command) return;
+    if(!command) return false;
+
+    if(commandQueue[iCmdIdx])
+        return false;
 
     commandQueue[iCmdIdx] = command;
     iCmdIdx++;
@@ -3365,6 +3518,8 @@ void addCmdQueue(uint32_t command)
     if(command == 1900) { 
         brakeWarningNow = millis();
     }
+
+    return true;
 }
 
 static void bttfn_eval_response(uint8_t *buf, bool checkCaps)
@@ -3394,8 +3549,18 @@ static void bttfn_eval_response(uint8_t *buf, bool checkCaps)
     if(buf[5] & 0x02) {
         tcdCurrSpeed = (int16_t)(buf[18] | (buf[19] << 8));
         if(tcdCurrSpeed > 88) tcdCurrSpeed = 88;
-        //tcdSpdIsRotEnc = !!(buf[26] & 0x80); 
-        //tcdSpdIsRemote = !!(buf[26] & 0x20);
+        /*
+        tcdSpdIsRemote = tcdSpdIsGPS = false;
+        if(!(tcdSpdIsRotEnc = !!(buf[26] & 0x80))) {        // Speed is from RotEnc
+            if(!(tcdSpdIsRemote = !!(buf[26] & 0x20))) {    // Speed is from Remote
+                if((buf[31] & 0x80) && (buf[32] & 0x02)) {
+                    tcdSpdIsGPS = !!(buf[34] & 0x01);
+                } else {
+                    tcdSpdIsGPS = true;
+                }
+            }
+        }
+        */
     }
 
     if(!bttfnHaveTCDSSID && !checkCaps && TCDSupportsSSID) {
@@ -3535,6 +3700,12 @@ static void handle_tcd_notification(uint8_t *buf)
             tcdIsBusy = !!(tcdi2 & BTTFN_TCDI2_BUSY);
         }
         break;
+    case BTTFN_NOT_PDS:
+        pdsNow = millisNonZero();
+        pdsSeg[0] = (int16_t)((buf[7] << 8) | buf[6]);
+        pdsSeg[1] = (int16_t)((buf[9] << 8) | buf[8]);
+        pdsSeg[2] = (int16_t)((buf[11] << 8) | buf[10]);
+        break;
     case BTTFN_NOT_REM_SPD:     // TCD fw < 10/26/2024 (non-MC)
         Serial.printf("Unsupported packet received from TCD. Update your TCD firmware\n");
         break;
@@ -3665,8 +3836,9 @@ static void BTTFNPreparePacketTemplate()
 
     BTTFUDPTBuf[10+13] = BTTFN_TYPE_REMOTE;
 
-    // Version, MC-marker, ND-marker
-    BTTFUDPTBuf[4] = BTTFN_VERSION | BTTFN_SUP_MC | BTTFN_SUP_ND;
+    // Version, MC-marker, ND-marker, DC-marker
+    BTTFUDPTBuf[4] = BTTFN_VERSION | BTTFN_SUP_MC | BTTFN_SUP_ND | BTTFN_SUP_DB;
+    BTTFUDPTBuf[39] = checkDC();
     
     // Remote-ID
     SET32(BTTFUDPTBuf, 35, myRemID);                 
@@ -3732,6 +3904,27 @@ static bool BTTFNSendRequest()
     return true;
 }
 
+static unsigned long BTTFNCalcPollInterval()
+{
+    if(!lastBTTFNpacket) {
+        // We never received anything. Grow polling interval
+        if(!BTTFNstopGrowInt) {
+            unsigned long pollingTime = millis() - BTTFNstartPolling;
+            if(pollingTime < 5*60*1000) {
+                return BTTFN_POLL_INT;
+            } else if(pollingTime < 10*60*1000) {
+                return BTTFN_POLL_INT * 3;
+            } else if(pollingTime < 30*60*1000) {
+                return BTTFN_POLL_INT * 6;
+            }
+            BTTFNstopGrowInt = true;
+        }
+        return BTTFN_POLL_INT * 30;
+    }
+
+    return BTTFN_POLL_INT;
+}
+
 static bool bttfn_connected()
 {
     if(!useBTTFN)
@@ -3784,7 +3977,7 @@ static bool bttfn_trigger_tt(bool probe)
     return true;
 }
 
-static bool bttfn_send_command(uint8_t cmd, uint8_t p1, uint8_t p2)
+static bool bttfn_send_command(uint8_t cmd, uint8_t *p)
 {
     if(!remoteAllowed && (cmd <= BTTFN_REM_MAX_COMMAND))
         return false;
@@ -3803,8 +3996,7 @@ static bool bttfn_send_command(uint8_t cmd, uint8_t p1, uint8_t p2)
     }
 
     BTTFUDPBuf[25] = cmd;
-    BTTFUDPBuf[26] = p1;
-    BTTFUDPBuf[27] = p2;
+    if(p) memcpy(&BTTFUDPBuf[26], p, 5);
 
     BTTFNDispatch();
 
@@ -3818,7 +4010,7 @@ static bool bttfn_send_command(uint8_t cmd, uint8_t p1, uint8_t p2)
 /*
 static void bttfn_remote_keepalive()
 {
-    if(!bttfn_send_command(BTTFN_REMCMD_PING, 0, 0)) {
+    if(!bttfn_send_command(BTTFN_REMCMD_PING, NULL)) {
         triggerCompleteUpdate = true;
     }
 }
@@ -3826,21 +4018,24 @@ static void bttfn_remote_keepalive()
 
 void bttfn_remote_unregister()
 {
-    bttfn_send_command(BTTFN_REMCMD_BYE, 0, 0);
+    bttfn_send_command(BTTFN_REMCMD_BYE, NULL);
     // No need for "triggerCompleteUpdate" logic,
     // BYE means we reboot.
 }
 
-static void bttfn_remote_send_combined(bool powerstate, bool brakestate, uint8_t speed)
+static void bttfn_remote_send_combined()
 {
     if(!triggerCompleteUpdate) {
+        uint8_t p[5] = { 0, (uint8_t)currSpeed, 0, 0, 0 };
         uint8_t p1 = 0;
-        if(powerstate)       p1 |= 0x01;
-        if(brakestate)       p1 |= 0x02;
+        if(powerState)       p1 |= 0x01;
+        if(brakeState)       p1 |= 0x02;
         if(powerMaster)      p1 |= 0x08;  // 4 tainted by buggy TCD 3.7
         if(displayTCDSMode)  p1 |= 0x10;
-        if(triggerRefill)  { p1 |= 0x20; triggerRefill = false; };
-        if(!bttfn_send_command(BTTFN_REMCMD_COMBINED, p1, speed)) {
+        if(triggerRefill)  { p1 |= 0x20; triggerRefill = false; }
+        if(adcchannels)    { p1 |= 0x40; memcpy(&p[2], gimbals, 3); }
+        p[0] = p1;
+        if(!bttfn_send_command(BTTFN_REMCMD_COMBINED, p)) {
             triggerCompleteUpdate = true;
         }
     }
@@ -3911,7 +4106,7 @@ void bttfn_loop()
         if(!BTTFNWiFiUp && (WiFi.status() == WL_CONNECTED)) {
             BTTFNUpdateNow = 0;
         }
-        if((!BTTFNUpdateNow) || (millis() - BTTFNUpdateNow > bttfnRemPollInt)) {
+        if((!BTTFNUpdateNow) || (millis() - BTTFNUpdateNow > BTTFNCalcPollInterval())) {
             BTTFNSendRequest();
         }
     }

@@ -1,55 +1,52 @@
  /*
  * -------------------------------------------------------------------
  * Remote Control
- * (C) 2024-2026 Thomas Winischhofer (A10001986)
+ * (C) 2024-2027 Thomas Winischhofer (A10001986)
  * https://github.com/realA10001986/Remote
  * https://remote.out-a-ti.me
+ * This code was written without the use of artificial intelligence.
  *
- * WiFi and Config Portal handling
+ * WiFi and Web Portal handling
  *
  * -------------------------------------------------------------------
  * License: Modified MIT NON-AI
  * 
- * Permission is hereby granted, free of charge, to any person 
- * obtaining a copy of this software and associated documentation 
- * files (the "Software"), to deal in the Software without restriction, 
- * including without limitation the rights to use, copy, modify, 
- * merge, publish, distribute, sublicense, and/or sell copies of the 
- * Software, and to permit persons to whom the Software is furnished to 
- * do so, subject to the following conditions:
+ * Permission is hereby granted, free of charge, to any person or entity
+ * obtaining copy of this software and associated documentation files 
+ * (the "Software"), to deal in the Software without restriction, including 
+ * without limitation the rights to use, copy, modify, merge, publish, 
+ * distribute, sublicense, and/or sell copies of the Software, and to 
+ * permit persons to whom the Software is furnished to do so, subject to 
+ * the following conditions:
  *
- * The above copyright notice and this permission notice shall be 
- * included in all copies or substantial portions of the Software.
+ * 1. The above copyright notice and this permission notice in its entirety 
+ *    shall be included in all copies or substantial portions of the Software.
+ *
+ * 2. Links inside the Software pointing to the original source must not be
+ *    changed or removed.
+ *
+ * 3. The Software and any modifications made to it may not be used for the
+ *    purpose of training or improving machine learning algorithms, including
+ *    but not limited to artificial intelligence, natural language processing, 
+ *    or data mining. This condition applies to any derivatives, modifications, 
+ *    or updates based on the Software code. Any usage of the Software in an 
+ *    AI-training dataset is considered a breach of this License.
+ *
+ * 4. The Software may not be included in any dataset used for training or
+ *    improving machine learning algorithms, including but not limited to 
+ *    artificial intelligence, natural language processing, or data mining.
+ *
+ * 5. Any person or organization found to be in violation of these restrictions
+ *    will be subject to legal action and may be held liable for any damages
+ *    resulting from such use.
  * 
- * Links inside the Software pointing to the original source must not 
- * be changed or removed.
- *
- * In addition, the following restrictions apply:
- * 
- * 1. The Software and any modifications made to it may not be used 
- * for the purpose of training or improving machine learning algorithms, 
- * including but not limited to artificial intelligence, natural 
- * language processing, or data mining. This condition applies to any 
- * derivatives, modifications, or updates based on the Software code. 
- * Any usage of the Software in an AI-training dataset is considered a 
- * breach of this License.
- *
- * 2. The Software may not be included in any dataset used for 
- * training or improving machine learning algorithms, including but 
- * not limited to artificial intelligence, natural language processing, 
- * or data mining.
- *
- * 3. Any person or organization found to be in violation of these 
- * restrictions will be subject to legal action and may be held liable 
- * for any damages resulting from such use.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, 
- * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
- * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY 
- * CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
- * TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
- * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * 6. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ *    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
+ *    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
+ *    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY 
+ *    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
+ *    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
+ *    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
 #include "remote_global.h"
@@ -60,21 +57,14 @@
 
 #include "display.h"
 #include "remote_audio.h"
-#include "remote_settings.h"
+#include "remote_config.h"
 #include "remote_wifi.h"
 #include "remote_main.h"
-#ifdef HAVE_CRSF
-#include "src/CRSF/crsf_settings.h"
-#endif
 #ifdef HAVE_MQTT
 #include "mqtt.h"
 #endif
 
 #define STRLEN(x) (sizeof(x)-1)
-
-Settings settings;
-
-IPSettings ipsettings;
 
 WiFiManager wm;
 bool wifiSetupDone = false;
@@ -83,6 +73,8 @@ bool wifiSetupDone = false;
 WiFiClient mqttWClient;
 PubSubClient mqttClient(mqttWClient);
 #endif
+
+#define CFMAGIC "RMCF"
 
 static const char R_updateacdone[] = "/uac";
 
@@ -93,7 +85,7 @@ static const char acul_part7[]  = " S' id='lc'><strong>Upload successful.</stron
 static const char acul_part7a[] = "<br>Installation will proceed after reboot.";
 static const char acul_part71[] = " D'><strong>Upload failed.</strong><br>";
 static const char acul_part8[]  = "</div></div></body></html>";
-static const char *acul_errs[]  = { 
+static const char * const acul_errs[]  = { 
     "Can't open file on SD",
     "No SD card found",
     "Write error",
@@ -103,7 +95,7 @@ static const char *acul_errs[]  = {
     "Extraneous .bin file"
 };
 
-static const char tcdList[] = "<datalist id='tcda'><option value='TCD-AP%s'></option></datalist><datalist id='hnl'><option value='dtmremote'></option></datalist>";
+static const char tcdList[] = "<datalist id='tcda'><option value='TCD-AP%s'></option></datalist><datalist id='hnl'><option value='" DEF_HOSTNAME "'></option></datalist>";
 
 static const char tcdSSID0[] = "<div style='margin:0 0 10px 0;padding:0;font-size:80%'>";
 static const char tcdSSIDp[] = "%sSSID of currently connected TCD is <b>TCD-AP%s</b></div>";
@@ -111,7 +103,7 @@ static const char tcdSSIDq[] = "%sCurrently connected TCD has %s password config
 static const char tcdAPPW1[] = "no";
 static const char tcdAPPW2[] = "a";
 
-static const char *apChannelCustHTMLSrc[14] = {
+static const char * const apChannelCustHTMLSrc[14] = {
     "'>WiFi channel",
     "apchnl",
     ">Random%s1'",
@@ -128,16 +120,15 @@ static const char *apChannelCustHTMLSrc[14] = {
     ">11%s"
 };
 
-static const char *tutCustHTMLSrc[5] = {
+static const char * const tutCustHTMLSrc[5] = {
     "mt5",
-    "Play throttle-up sound on throttle-up",
+    "Play 'throttle-up' sound on throttle-up",
     "tut",
     "only at speed 0",
     "at any speed"
 };
 
-
-static const char *musFoldCustHTMLSrc[12] = {
+static const char * const musFoldCustHTMLSrc[12] = {
     "'>Music folder",
     "mfol",
     ">0%s%s1'",
@@ -152,7 +143,7 @@ static const char *musFoldCustHTMLSrc[12] = {
     ">9%s%s"
 };
 
-static const char *musFoldStates[6] = {
+static const char * const musFoldStates[6] = {
     " No SD card",
     " Not a folder",
     " No audio files",
@@ -161,8 +152,8 @@ static const char *musFoldStates[6] = {
     ""
 };
 
-static const char *refillCustHTMLSrc[11] = {
-    "'>Button to refill Plutonium",
+static const char * const refillCustHTMLSrc[11] = {
+    "'>Futaba Switch to refill Plutonium",
     "refb",
     ">None%s1'",
     ">1%s2'",
@@ -175,7 +166,7 @@ static const char *refillCustHTMLSrc[11] = {
     ">8%s"
 };
 
-static const char *oorstCustHTMLSrc[5] = {
+static const char * const oorstCustHTMLSrc[5] = {
     "",
     "Holding O.O/RESET when Fake-Power off",
     "oorst",
@@ -183,7 +174,7 @@ static const char *oorstCustHTMLSrc[5] = {
     "takes/releases control of TCD Fake Power"
 };
 
-static const char *oottCustHTMLSrc[5] = {
+static const char * const oottCustHTMLSrc[5] = {
     "mt5",
     "Pressing O.O when Fake-Power on",
     "oott",
@@ -191,7 +182,7 @@ static const char *oottCustHTMLSrc[5] = {
     "makes throttle-up trigger a time travel"
 };
 
-static const char *resatCustHTMLSrc[5] = {
+static const char * const resatCustHTMLSrc[5] = {
     "mt5",
     "Holding RESET when Fake-Power on",
     "resat",
@@ -200,7 +191,7 @@ static const char *resatCustHTMLSrc[5] = {
 };
 
 #ifdef HAVE_PM
-static const char *batTypeHTMLSrc[7] = {
+static const char * const batTypeHTMLSrc[7] = {
     "'>Battery type'",
     "bty",
     ">3.7V/4.2V LiPo%s3'",
@@ -213,7 +204,7 @@ static const char *wmBuildBatType(const char *dest, int op);
 #endif
 
 #ifdef HAVE_MQTT
-static const char *mqttpCustHTMLSrc[4] = {
+static const char * const mqttpCustHTMLSrc[4] = {
     "'>Protocol version",
     "mprot",
     ">3.1.1%s1'",
@@ -267,7 +258,7 @@ static const char mqttStatus[] = "%s%s%s%s%s (%d)</div>";
 #endif
 
 static const char custHTMLHdr1[] = "<div class='cmp0";
-static const char custHTMLHdrI[] = " ml20";
+static const char custHTMLHdrI[] = " in";
 static const char custHTMLHdr2[] = "'><label class='mp0' for='";
 static const char custHTMLSHdr[] = "</label><select class='sel0' value='";
 static const char osde[] = "</option></select></div>";
@@ -278,145 +269,133 @@ static const char col_g[] = "609b71";
 static const char col_r[] = "dc3630";
 static const char col_gr[] = "777";
 static const char rad0[] = "<div class='cmp0'><fieldset class='%s' style='border:none;padding:0;'><legend style='padding:0;margin-bottom:2px'>";
-static const char rad1[] = "<input type='radio' id='%s%d' name='%s' value='%d'%s style='margin:5px 5px 5px 10px'><label class='mp0' for='%s%d'>%s</label><br>";
+static const char rad1[] = "<input type='radio' id='%s%d' name='%s' value='%d'%s style='margin:5px 5px 5px 17px'><label class='mp0' for='%s%d'>%s</label><br>";
 static const char rad2[] = "</legend>";
 static const char radchk[] = " checked";
 static const char rad99[] = "</fieldset></div>";
 
 // WiFi Configuration
+// If first parameter does not have SECTS or SECTS_HEAD set, the WiFi Connection settings section will be left open
+static WiFiManagerParameter custom_wifiConRetries("Connection attempts (1-10)", settings.wifiConRetries, 2, "type='number' min='1' max='10'");
+static WiFiManagerParameter custom_reconAtmp("Re-attempt connection on Fake Power", settings.reconOnFP, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_asel(wmBuildTCDAPList);
 
-WiFiManagerParameter custom_asel(wmBuildTCDAPList);
+static WiFiManagerParameter custom_hostName("Hostname<br><span>Your Remote's ID on the network.<br>This ID determines the Web Portal URL: http://<i>hostname</i>.local<br>Valid characters: a-z/0-9/-</span>", settings.hostName, sizeof(settings.hostName)-1, "pattern='[A-Za-z0-9\\-]+' placeholder='" DEF_HOSTNAME "' list='hnl'", WFM_LABEL_BEFORE|WFM_SECTS);
 
-WiFiManagerParameter custom_sectstart_cm("Car Mode settings", WFM_SECTS_HEAD|WFM_HL);
-WiFiManagerParameter custom_cmhint("<div style='margin:0 0 10px 0;padding:0;font-size:80%;white-space:break-spaces;'>In Car Mode, the device connects to the TCD's access point instead of the WiFi network configured above.</div>");
-WiFiManagerParameter custom_ssidcm("Network name (SSID) of TCD-AP", settings.cm_ssid, 13, "pattern='[A-Za-z0-9\\-]+' placeholder='Example: TCD-AP' list='tcda'");
-WiFiManagerParameter custom_tcdssid(wmBuildTCDSSID);
-WiFiManagerParameter custom_passcm("Password for TCD-AP", settings.cm_pass, 8, "minlength='8' pattern='[A-Za-z0-9\\-]+'");
-WiFiManagerParameter custom_tcdpw(wmBuildTCDPW);
-WiFiManagerParameter custom_bssidcm("TCD-AP BSSID<br><span>Will be filled out automatically after first connect if left empty.</span>", settings.cm_bssid, 17, "pattern='^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$' placeholder='XX:XX:XX:XX:XX:XX'");
-WiFiManagerParameter custom_ecm("Enable Car Mode now", settings.ecmKludge, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_sectstart_cm("Car Mode settings", WFM_SECTS|WFM_HL);
+static WiFiManagerParameter custom_cmhint("<div style='margin:0 0 10px 0;padding:0;font-size:80%;white-space:break-spaces;'>In Car Mode, the device connects to the TCD's access point instead of the WiFi network configured above.</div>");
+static WiFiManagerParameter custom_ssidcm("Network name (SSID) of TCD-AP", settings.cm_ssid, sizeof(settings.cm_ssid)-1, "pattern='[A-Za-z0-9\\-]+' placeholder='Example: TCD-AP' list='tcda'");
+static WiFiManagerParameter custom_tcdssid(wmBuildTCDSSID);
+static WiFiManagerParameter custom_passcm("Password for TCD-AP", settings.cm_pass, 8, "minlength='8' pattern='[A-Za-z0-9\\-]+'");
+static WiFiManagerParameter custom_tcdpw(wmBuildTCDPW);
+static WiFiManagerParameter custom_bssidcm("TCD-AP BSSID<br><span>Will be filled out automatically after first connect if left empty.</span>", settings.cm_bssid, 17, "pattern='^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$' placeholder='XX:XX:XX:XX:XX:XX'");
+static WiFiManagerParameter custom_ecm("Enable Car Mode now", settings.ecmKludge, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
 
-WiFiManagerParameter custom_hostName("Hostname<br><span>Network device ID. Config Portal URL: http://<i>hostname</i>.local<br>Valid characters: a-z/0-9/-</span>", settings.hostName, 31, "pattern='[A-Za-z0-9\\-]+' placeholder='dtmremote' list='hnl'", WFM_LABEL_BEFORE|WFM_SECTS);
-
-WiFiManagerParameter custom_sectstart_wifi("WiFi connection: Other settings", WFM_SECTS|WFM_HL);
-WiFiManagerParameter custom_wifiConRetries("Connection attempts (1-10)", settings.wifiConRetries, 2, "type='number' min='1' max='10'");
-WiFiManagerParameter custom_reconAtmp("Re-attempt connection on Fake Power", settings.reconOnFP, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-
-WiFiManagerParameter custom_sectstart_ap("Access point (AP) mode settings", WFM_SECTS|WFM_HL);
-WiFiManagerParameter custom_sysID("Network name (SSID) appendix<br><span>Will be appended to \"REM-AP\" [a-z/0-9/-]</span>", settings.systemID, 7, "pattern='[A-Za-z0-9\\-]+'");
-WiFiManagerParameter custom_appw("Password<br><span>Password to protect REM-AP. Empty or 8 characters [a-z/0-9/-]</span>", settings.appw, 8, "minlength='8' pattern='[A-Za-z0-9\\-]+'");
-WiFiManagerParameter custom_apch(wmBuildApChnl);
-WiFiManagerParameter custom_bapch(wmBuildBestApChnl);
-WiFiManagerParameter custom_wifiAPOffDelay("Power save timer<br><span>(10-99[minutes]; 0=off)</span>", settings.wifiAPOffDelay, 2, "type='number' min='0' max='99'");
-WiFiManagerParameter custom_reactAP("Re-enable WiFi on Fake Power", settings.reactAPOnFP, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_FOOT);
+static WiFiManagerParameter custom_sectstart_ap("Access point mode (REM-AP) settings", WFM_SECTS|WFM_HL);
+static WiFiManagerParameter custom_sysID("Network name (SSID) appendix<br><span>Will be appended to \"REM-AP\" [a-z/0-9/-]</span>", settings.systemID, sizeof(settings.systemID)-1, "pattern='[A-Za-z0-9\\-]+'");
+static WiFiManagerParameter custom_appw("Password<br><span>Password to protect REM-AP. Empty or 8 characters [a-z/0-9/-]</span>", settings.appw, 8, "minlength='8' pattern='[A-Za-z0-9\\-]+'");
+static WiFiManagerParameter custom_apch(wmBuildApChnl);
+static WiFiManagerParameter custom_bapch(wmBuildBestApChnl);
+static WiFiManagerParameter custom_wifiAPOffDelay("Power save timer<br><span>(10-99[minutes]; 0=off)</span>", settings.wifiAPOffDelay, 2, "type='number' min='0' max='99'");
+static WiFiManagerParameter custom_reactAP("Re-enable WiFi on Fake Power", settings.reactAPOnFP, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_FOOT);
 
 // Settings
 
-WiFiManagerParameter custom_hsel("<datalist id='tcdh'><option value='timecircuits'></option></datalist>");
+static WiFiManagerParameter custom_hsel("<datalist id='tcdh'><option value='timecircuits'></option></datalist>");
 
-WiFiManagerParameter custom_at("Auto throttle<br><span>Accleration will continue on trottle release. Has precedence over Coasting.</span>", settings.autoThrottle, "class='mt5' style='margin-bottom:5px;'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS_HEAD);
-WiFiManagerParameter custom_coast("Coasting when throttle in neutral", settings.coast, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_sStrict("Movie-like acceleration<br><span>Check to set the acceleration pace to what is shown in the movie. This slows down acceleration at higher speeds.</span>", settings.movieMode, "class='mb0'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_tut(wmBuildTUT);
-WiFiManagerParameter custom_playclick("Play acceleration 'click' sound", settings.playClick, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_playALSnd("Play TCD-alarm sound", settings.playALsnd, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_dTCDS("Display TCD speed when Fake-Power is off", settings.dtcds, "class='mb10'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_at("Auto throttle<br><span>Accleration will continue on trottle release. Has precedence over Coasting.</span>", settings.autoThrottle, "class='mt5' style='margin-bottom:5px;'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS_HEAD);
+static WiFiManagerParameter custom_coast("Coasting when throttle in neutral", settings.coast, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_sStrict("Movie-like acceleration<br><span>Check to set the acceleration pace to what is shown in the movie. This slows down acceleration at higher speeds.</span>", settings.movieMode, "class='mb0'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_tut(wmBuildTUT);
+static WiFiManagerParameter custom_playclick("Play acceleration 'click' sound", settings.playClick, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_playbonoff("Play 'brake-on' sound on brake-off", settings.brakeOnOnOff, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_dTCDS("Display TCD speed when Fake-Power is off", settings.dtcds, "class='mb10'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
 
-WiFiManagerParameter custom_sectstart_mp("MusicPlayer", WFM_SECTS|WFM_HL);
-WiFiManagerParameter custom_musicFolder(wmBuildMusicFolder);
+static WiFiManagerParameter custom_sectstart_mp("MusicPlayer", WFM_SECTS|WFM_HL);
+static WiFiManagerParameter custom_musicFolder(wmBuildMusicFolder);
 
-WiFiManagerParameter custom_sectstart_nw("Wireless communication (BTTF-Network)", WFM_SECTS|WFM_HL);
-WiFiManagerParameter custom_tcdIP("Hostname of TCD", settings.tcdIP, 31, "pattern='(^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.?\\b){4}$)|([A-Za-z0-9\\-]+)' placeholder='Example: timecircuits' list='tcdh'");
-WiFiManagerParameter custom_pwrMst("Remote Fake-Power controls TCD Fake-Power<br><span>Remote Fake-Power will overrule TFC switch and control TCD Fake-Power. Can be toggled by O.O/RESET if so configured below.</span>", settings.pwrMst, "class='mb0'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_refill(wmBuildRefill);
+static WiFiManagerParameter custom_sectstart_nw("Wireless communication (BTTF-Network)", WFM_SECTS|WFM_HL);
+static WiFiManagerParameter custom_tcdIP("Hostname of TCD", settings.tcdIP, 31, "pattern='(^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.?\\b){4}$)|([A-Za-z0-9\\-]+)' placeholder='Example: timecircuits' list='tcdh'");
+static WiFiManagerParameter custom_pwrMst("Remote Fake-Power controls TCD Fake-Power<br><span>Remote Fake-Power will overrule TFC switch and control TCD Fake-Power. Can be toggled by O.O/RESET if so configured below.</span>", settings.pwrMst, "class='mb0'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_playALSnd("Play sound on TCD alarm", settings.playALsnd, "class='mb0'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_refill(wmBuildRefill);
 
-WiFiManagerParameter custom_haveSD(wmBuildHaveSD, WFM_SECTS);
-WiFiManagerParameter custom_CfgOnSD("Save secondary settings on SD<br><span>Check this to avoid flash wear</span>", settings.CfgOnSD, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_upd("Show update notifications on power-up", settings.upd, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_haveSD(wmBuildHaveSD, WFM_SECTS);
+static WiFiManagerParameter custom_CfgOnSD("Save secondary settings on SD<br><span>Check this to avoid flash wear</span>", settings.CfgOnSD, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_CHK_NO_SAVE);
+static WiFiManagerParameter custom_upd("Show update notifications on power-up", settings.upd, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
 
-WiFiManagerParameter custom_oorst(wmBuildOORST, WFM_SECTS);
-WiFiManagerParameter custom_oott(wmBuildOOTT);
-WiFiManagerParameter custom_resat(wmBuildRESAT);
+static WiFiManagerParameter custom_oorst(wmBuildOORST, WFM_SECTS);
+static WiFiManagerParameter custom_oott(wmBuildOOTT);
+static WiFiManagerParameter custom_resat(wmBuildRESAT);
 
-WiFiManagerParameter custom_sectstart_hw("User Buttons", WFM_SECTS|WFM_HL);
+static WiFiManagerParameter custom_sectstart_hw("Futaba Switches", WFM_SECTS|WFM_HL);
 #ifdef ALLOW_DIS_UB
-WiFiManagerParameter custom_dBP("Disable User Buttons", settings.disBPack, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_dBP("Disable Futaba Switches", settings.disBPack, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
 #endif
-WiFiManagerParameter custom_b0mt("Button 1 is maintained switch", settings.bPb0Maint, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b1mt("Button 2 is maintained switch", settings.bPb1Maint, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b2mt("Button 3 is maintained switch", settings.bPb2Maint, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b3mt("Button 4 is maintained switch", settings.bPb3Maint, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b4mt("Button 5 is maintained switch", settings.bPb4Maint, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b5mt("Button 6 is maintained switch", settings.bPb5Maint, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b6mt("Button 7 is maintained switch", settings.bPb6Maint, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b7mt("Button 8 is maintained switch", settings.bPb7Maint, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b0mtoo("Maintained: Play audio on ON only", settings.bPb0MtO, "title='Check to play audio when switch is in ON position only. If unchecked, audio is played on each flip.' class='mt5 ml20'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b1mtoo("Maintained: Play audio on ON only", settings.bPb1MtO, "class='mt5 ml20'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b2mtoo("Maintained: Play audio on ON only", settings.bPb2MtO, "class='mt5 ml20'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b3mtoo("Maintained: Play audio on ON only", settings.bPb3MtO, "class='mt5 ml20'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b4mtoo("Maintained: Play audio on ON only", settings.bPb4MtO, "class='mt5 ml20'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b5mtoo("Maintained: Play audio on ON only", settings.bPb5MtO, "class='mt5 ml20'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b6mtoo("Maintained: Play audio on ON only", settings.bPb6MtO, "class='mt5 ml20'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_b7mtoo("Maintained: Play audio on ON only", settings.bPb7MtO, "class='mt5 ml20'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b0mt("Switch 1 is maintained switch", settings.bPbMaint[0], "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b1mt("Switch 2 is maintained switch", settings.bPbMaint[1], "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b2mt("Switch 3 is maintained switch", settings.bPbMaint[2], "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b3mt("Switch 4 is maintained switch", settings.bPbMaint[3], "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b4mt("Switch 5 is maintained switch", settings.bPbMaint[4], "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b5mt("Switch 6 is maintained switch", settings.bPbMaint[5], "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b6mt("Switch 7 is maintained switch", settings.bPbMaint[6], "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b7mt("Switch 8 is maintained switch", settings.bPbMaint[7], "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b0mtoo("Maintained: Play audio on ON only", settings.bPbMtO[0], "title='Check to play audio when switch is in ON position only. If unchecked, audio is played on each flip.' class='mt5 in'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b1mtoo("Maintained: Play audio on ON only", settings.bPbMtO[1], "class='mt5 in'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b2mtoo("Maintained: Play audio on ON only", settings.bPbMtO[2], "class='mt5 in'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b3mtoo("Maintained: Play audio on ON only", settings.bPbMtO[3], "class='mt5 in'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b4mtoo("Maintained: Play audio on ON only", settings.bPbMtO[4], "class='mt5 in'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b5mtoo("Maintained: Play audio on ON only", settings.bPbMtO[5], "class='mt5 in'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b6mtoo("Maintained: Play audio on ON only", settings.bPbMtO[6], "class='mt5 in'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_b7mtoo("Maintained: Play audio on ON only", settings.bPbMtO[7], "class='mt5 in'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
 
-WiFiManagerParameter custom_uPL("Use Futaba power LED", settings.usePwrLED, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS);
-WiFiManagerParameter custom_PLD("Power LED on fake power", settings.pwrLEDonFP, "class='mt5 ml20' title='If unchecked, LED follows real power'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_uLM("Use Futaba battery level meter", settings.useLvlMtr, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
-WiFiManagerParameter custom_PMD("Level meter on fake power", settings.LvLMtronFP, "class='mt5 ml20' title='If unchecked, meter follows real power'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_FOOT);
+static WiFiManagerParameter custom_uPL("Use Futaba power LED", settings.usePwrLED, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS);
+static WiFiManagerParameter custom_PLD("Power LED on fake power", settings.pwrLEDonFP, "class='mt5 in' title='If unchecked, LED follows real power'", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_uLM("Use Futaba battery level meter", settings.useLvlMtr, "", WFM_LABEL_AFTER|WFM_IS_CHKBOX);
+static WiFiManagerParameter custom_PMD("Level meter on fake power", settings.LvLMtronFP, "class='mt5 in' title='If unchecked, meter follows real power'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_FOOT);
 
 #ifdef HAVE_PM
-WiFiManagerParameter custom_UPM("Battery monitoring/warnings", settings.usePwrMon, "title='If unchecked, no battery-low warnings will be given' class='mt5 mb10'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS_HEAD);
-WiFiManagerParameter custom_bty(wmBuildBatType);  // batt type
-WiFiManagerParameter custom_bca("Capacity per cell (1000-6000)", settings.batCap, 4, "type='number' min='1000' max='6000' autocomplete='off'", WFM_LABEL_BEFORE|WFM_FOOT);
+static WiFiManagerParameter custom_UPM("Battery monitoring/warnings", settings.usePwrMon, "title='If unchecked, no battery-low warnings will be given' class='mt5 mb10'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS_HEAD);
+static WiFiManagerParameter custom_bty(wmBuildBatType);  // batt type
+static WiFiManagerParameter custom_bca("Capacity per cell (1000-6000)", settings.batCap, 4, "type='number' min='1000' max='6000' autocomplete='off'", WFM_LABEL_BEFORE|WFM_FOOT);
 #endif
 
 // HA/MQTT Settings
 
 #ifdef HAVE_MQTT
-WiFiManagerParameter custom_useMQTT("Home Assistant support (MQTT)", settings.useMQTT, "class='mt5 mb10'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS_HEAD);
-WiFiManagerParameter custom_state(wmBuildMQTTstate);
-WiFiManagerParameter custom_mqttServer("Broker IP[:port] or domain[:port]", settings.mqttServer, 79, "pattern='[a-zA-Z0-9\\.:\\-]+' placeholder='Example: 192.168.1.5'");
-WiFiManagerParameter custom_mqttVers(wmBuildMQTTprot);
+static WiFiManagerParameter custom_useMQTT("Home Assistant support (MQTT)", mqttsettings.useMQTT, "class='mt5 mb10'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS_HEAD);
+static WiFiManagerParameter custom_state(wmBuildMQTTstate);
+static WiFiManagerParameter custom_mqttServer("Broker IP[:port] or domain[:port]", mqttsettings.mqttServer, sizeof(mqttsettings.mqttServer)-1, "pattern='[a-zA-Z0-9\\.:\\-]+' placeholder='Example: 192.168.1.5'");
+static WiFiManagerParameter custom_mqttVers(wmBuildMQTTprot);
 #ifndef HAVE_MQTT_MP
-WiFiManagerParameter custom_mqttUser("User[:Password]", settings.mqttUser, 63, "placeholder='Example: ronald:mySecret' class='mb15'", WFM_LABEL_BEFORE|WFM_FOOT);
+static WiFiManagerParameter custom_mqttUser("User[:Password]", mqttsettings.mqttUser, sizeof(mqttsettings.mqttUser)-1, "placeholder='Example: ronald:mySecret'", WFM_LABEL_BEFORE|WFM_FOOT);
 #else
-WiFiManagerParameter custom_mqttUser("User[:Password]", settings.mqttUser, 63, "placeholder='Example: ronald:mySecret' class='mb15'", WFM_LABEL_BEFORE);
-WiFiManagerParameter custom_pubMP("Publish Music Player status to bttf/remote/mpstatus", settings.pubMP, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS|WFM_FOOT);
+static WiFiManagerParameter custom_mqttUser("User[:Password]", mqttsettings.mqttUser, sizeof(mqttsettings.mqttUser)-1, "placeholder='Example: ronald:mySecret'", WFM_LABEL_BEFORE);
+static WiFiManagerParameter custom_pubMP("Publish Music Player status to bttf/remote/mpstatus", mqttsettings.pubMP, "class='mt5'", WFM_LABEL_AFTER|WFM_IS_CHKBOX|WFM_SECTS|WFM_FOOT);
 #endif
-WiFiManagerParameter custom_mqtttm(wmBuildMQTTTM);
+
+static WiFiManagerParameter custom_mqtttm(wmBuildMQTTTM);
+
+static WiFiManagerParameter custom_pubSA("Events only published in stand-alone mode",WFM_SECTS_HEAD|WFM_HL);
+static WiFiManagerParameter custom_mqsatt("Topic for time travel events", mqttsettings.mqsa_t_tt, sizeof(mqttsettings.mqsa_t_tt)-1, "", WFM_LABEL_BEFORE);
+static WiFiManagerParameter custom_mqsamt("Message for time travel start", mqttsettings.mqsa_m_tt, sizeof(mqttsettings.mqsa_m_tt)-1, "", WFM_LABEL_BEFORE);
+static WiFiManagerParameter custom_mqsamr("Message for re-entry", mqttsettings.mqsa_m_re, sizeof(mqttsettings.mqsa_m_re)-1, "", WFM_LABEL_BEFORE|WFM_FOOT);
 #endif // HAVEMQTT
 
 static const int8_t wifiMenu[] = {
+    WM_MENU_DASH,
+    WM_MENU_SEP_F,
     WM_MENU_WIFI,
     WM_MENU_PARAM,
     #ifdef HAVE_MQTT
     WM_MENU_PARAM2,
     #endif
-    #ifdef HAVE_CRSF
-    WM_MENU_PARAM3,
-    #endif
     WM_MENU_SEP_F,
     WM_MENU_UPDATE,
-    WM_MENU_SEP,
     WM_MENU_CUSTOM,
     WM_MENU_END
 };
 #define TC_MENUSIZE (sizeof(wifiMenu) / sizeof(wifiMenu[0]))
-#ifdef HAVE_CRSF
-static const int8_t wifiMenuNoCRSF[] = {
-    WM_MENU_WIFI,
-    WM_MENU_PARAM,
-    #ifdef HAVE_MQTT
-    WM_MENU_PARAM2A,
-    #endif
-    WM_MENU_SEP_F,
-    WM_MENU_UPDATE,
-    WM_MENU_SEP,
-    WM_MENU_CUSTOM,
-    WM_MENU_END
-};
-#define TC_MENUSIZE_NOCRSF (sizeof(wifiMenuNoCRSF) / sizeof(wifiMenuNoCRSF[0]))
-#endif
 
 #define AA_TITLE "DTM Remote"
 #define AA_ICON "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEVJSkrMy8e2v70AAADa5ePyJT320zT0Sr0YAAAAQElEQVQI12MQhAIGAQYwYAQzHFAZTEoKUEYalMFsDAIghhIQKDMyiAaDGSARZSMlYxAjGMZASIEZCO1wS+HOAADWkAscxWroAQAAAABJRU5ErkJggg=="
@@ -428,9 +407,66 @@ static const int8_t wifiMenuNoCRSF[] = {
 static const char apName[] = "REM-AP";
 
 static const char myTitle[] = AA_TITLE;
-static const char myHead[]  = "<link rel='icon' type='image/png' href='data:image/png;base64," AA_ICON "'><script>window.onload=function(){xxx='" AA_TITLE "';yyy='?';wr=ge('wrap');if(wr){aa=ge('h3');if(aa){yyy=aa.innerHTML;aa.remove();dlel('h1')}zz=(Math.random()>0.8);dd=document.createElement('div');dd.classList.add('tpm0');dd.innerHTML='<div class=\"tpm\" onClick=\"shsp(1);window.location=\\'/\\'\"><div class=\"tpm2\"><img id=\"spi\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAQMAAACQp+OdAAAABlBMVEUAAABKnW0vhlhrAAAAAXRSTlMAQObYZgAAA'+(zz?'GBJREFUKM990aEVgCAABmF9BiIjsIIbsJYNRmMURiASePwSDPD0vPT12347GRejIfaOOIQwigSrRHDKBK9CCKoEqQF2qQMOSQAzEL9hB9ICNyMv8DPKgjCjLtAD+AV4dQM7O4VX9m1RYAAAAABJRU5ErkJggg==':'HtJREFUKM990bENwyAUBuFnuXDpNh0rZIBIrJUqMBqjMAIlBeIihQIF/fZVX39229PscYG32esCzeyjsXUzNHZsI0ocxJ0kcZIOsoQjnxQJT3FUiUD1NAloga6wQQd+4B/7QBQ4BpLAOZAn3IIy4RfUibCgTTDq+peG6AvsL/jPTu1L9wAAAABJRU5ErkJggg==')+'\" class=\"tpm3\"></div><H1 class=\"tpmh1\"'+(zz?' style=\"margin-left:1.4em\"':'')+'>'+xxx+'</H1>'+'<H3 class=\"tpmh3\"'+(zz?' style=\"padding-left:5em\"':'')+'>'+yyy+'</div></div>';wr.insertBefore(dd,wr.firstChild);wr.style.position='relative'}var lc=ge('lc');if(lc){lc.style.transform='rotate('+(358+[0,1,3,4,5][Math.floor(Math.random()*4)])+'deg)'}}</script><style>H1{font-family:Bahnschrift,-apple-system,'Segoe UI Semibold',Roboto,'Helvetica Neue',Arial,Verdana,sans-serif;margin:0;text-align:center;}H3{margin:0 0 5px 0;text-align:center;}input{border:thin inset}em > small{display:inline}form{margin-block-end:0;}.tpm{background-color:#fff;cursor:pointer;border:1px solid black;border-radius:5px;padding:0 0 0 0px;min-width:18em;}.tpm2{position:absolute;top:-0.7em;z-index:130;left:0.7em;}.tpm3{width:4em;height:4em;}.tpmh1{font-variant-caps:all-small-caps;font-weight:normal;margin-left:2.2em;overflow:clip;}.tpmh3{background:#000;font-size:0.6em;color:#ffa;padding-left:7.2em;margin-left:0.5em;margin-right:0.5em;border-radius:5px;overflow:hidden;white-space:nowrap}.tpm0{position:relative;width:20em;padding:5px 0px 5px 0px;margin:0 auto 0 auto;}.cmp0{margin:0;padding:0;}.sel0{font-size:90%;width:auto;margin-left:10px;vertical-align:baseline;}.mt5{margin-top:5px!important}.mb10{margin-bottom:10px!important}.mb0{margin-bottom:0px!important}.mb15{margin-bottom:15px!important}.ml20{margin-left:20px}.ss>label span{font-size:80%}</style>";
+static const char myHead[]  = "<link rel='icon' type='image/png' href='data:image/png;base64," AA_ICON "'><script>window.onload=function(){xxx='" AA_TITLE "';yyy='?';wr=ge('wrap');if(wr){aa=ge('h3');if(aa){yyy=aa.innerHTML;aa.remove();dlel('h1')}zz=(Math.random()>0.8);dd=document.createElement('div');dd.classList.add('tpm0');dd.innerHTML='<div class=\"tpm\" onClick=\"shsp(1);window.location=\\'/\\'\"><div class=\"tpm2\"><img id=\"spi\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAQMAAACQp+OdAAAABlBMVEUAAABKnW0vhlhrAAAAAXRSTlMAQObYZgAAA'+(zz?'GBJREFUKM990aEVgCAABmF9BiIjsIIbsJYNRmMURiASePwSDPD0vPT12347GRejIfaOOIQwigSrRHDKBK9CCKoEqQF2qQMOSQAzEL9hB9ICNyMv8DPKgjCjLtAD+AV4dQM7O4VX9m1RYAAAAABJRU5ErkJggg==':'HtJREFUKM990bENwyAUBuFnuXDpNh0rZIBIrJUqMBqjMAIlBeIihQIF/fZVX39229PscYG32esCzeyjsXUzNHZsI0ocxJ0kcZIOsoQjnxQJT3FUiUD1NAloga6wQQd+4B/7QBQ4BpLAOZAn3IIy4RfUibCgTTDq+peG6AvsL/jPTu1L9wAAAABJRU5ErkJggg==')+'\" class=\"tpm3\"></div><H1 class=\"tpmh1\"'+(zz?' style=\"margin-left:1.4em\"':'')+'>'+xxx+'</H1>'+'<H3 class=\"tpmh3\"'+(zz?' style=\"padding-left:5em\"':'')+'>'+yyy+'</div></div>';wr.insertBefore(dd,wr.firstChild);wr.style.position='relative'}var lc=ge('lc');if(lc){lc.style.transform='rotate('+(358+[0,1,3,4,5][Math.floor(Math.random()*4)])+'deg)'}}</script><style>H1{font-family:Bahnschrift,-apple-system,'Segoe UI Semibold',Roboto,'Helvetica Neue',Arial,Verdana,sans-serif;margin:0;text-align:center;}H3{margin:0 0 5px 0;text-align:center;}input{border:thin inset}em > small{display:inline}form{margin-block-end:0;}.tpm{background-color:#fff;cursor:pointer;border:1px solid black;border-radius:5px;padding:0 0 0 0px;min-width:18em;}.tpm2{position:absolute;top:-0.7em;z-index:130;left:0.7em;}.tpm3{width:4em;height:4em;}.tpmh1{font-variant-caps:all-small-caps;font-weight:normal;margin-left:2.2em;overflow:clip;}.tpmh3{background:#000;font-size:0.6em;color:#ffa;padding-left:7.2em;margin-left:0.5em;margin-right:0.5em;border-radius:5px;overflow:hidden;white-space:nowrap}.tpm0{position:relative;width:20em;padding:5px 0px 5px 0px;margin:0 auto 0 auto;}.cmp0{margin:0;padding:0;}.sel0{font-size:90%;width:auto;margin-left:10px;vertical-align:baseline;}.mt5{margin-top:5px!important}.mb10{margin-bottom:10px!important}.mb0{margin-bottom:0px!important}.mb15{margin-bottom:15px!important}.ss>label span{font-size:80%}</style>";
 static const char *myCustMenu = "<a href='https://circuitsetup.us' target=_blank><img style='display:block;margin:10px auto 5px auto;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQsAAAAsCAMAAABFVW1aAAAAQlBMVEUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACO4fbyAAAAFXRSTlMAgMBAd0Twu98QIDGuY1KekNBwiMxE8vI7AAAG9klEQVRo3uSY3Y7cIAyFA5EQkP9IvP+r1sZn7CFMdrLtZa1qMxBjH744QDq0lke2abjaNMLycGdJHAaz8VwnvZX0MtRLhm+2mOPLkrpmFsMNWG6UvLw7g1c2ZcjgToSFTRDqRFipFlztdUVsuyTwBea0y7zDJoHEPEiuobZqavoxiseCVh27cgyLWV42VtdT7npuWHpTogPi+iYmLtCLWUGZKSpbZl+IZW4Rui3RJgFhR3rKAt4WKEw18XsggXDyeHFMdez2I4vjIQvFBlve9W7GYtTwDYscNAg8EMNZ1scsIAaBAHuIBbZLgwZi+gtdpBF+ZFHyYxZwtYa3WMriKLChYbEVmNSF9+wXRVl0Dq2WRXRsth403l4yOuchZuHrtvOEEw9nJLM4OvwlW68sNseWZfonfDN1QcDYKOF4bg/qGt2Ocb7eidSYXyxyVUSBkNyx0fMP7OTmEuAoOifkFlapYSH9rcGbgUcNtMgUZ4FwSmuvjl4QU2MGi+3KAqiFxSEZNFWnRKojBQRExSOVa5XpErQuknyACa9hcjqFbM8BL/v4lAUiI1ASgSRpQ6a9ehzcRyY6wSLcs2DLj1igCx4zTR85WmWjhu9YnJaVuyEeAcdfsdiKFRgEJsmAgbiH+fkXdUq5/sji/C0LTPOWxfmZxdyw0IBWF9NjFpGiNXWxGMy5VsRETf7juZdvSakQ/nsWPpT5X1ns+pREQ1g/sWDfexYzx7iwCJ5subKIsnatGuhkjGBhWblJfY49bYc4SrywODjJVINFEpE6FqZEWWS8h/07kqJVJXY2n1+qOMguAyjv+JFFlPV3+7inuisLdCOQbkFXFpGaRIlxICFLd4St21PtWEb/ehamBPvIVt6X/YS1s94JHOVyvgh2dGBPPV/sysJ2OlhIv2ARJwTCXHoWnjnRL8o52ilqouY9i1TK/JWFnWHsMZ7qxalsiqeGNxZ2HD37ukCIPDxjEbwvoG/Hzp7FRkPnEqk+/KnvtadmvGfB1fudBX43j9G85qQsyKaj3r+wGPJcG7lnEXyUeE/Xzux1hfKcrGMhl9mTsy9HnTzG7tR9u4/wUWX7tnZGj927O4NHH+GqLFAaI1SZjXJe+7B2Tgj4iAVyTQgUpGBtH9GNiUTvPPmNs75lumeRiPHXfQQ7urKYR3g5ZlmysjAYZ8eiCnHqGHQxxib5OxajBFJlryl6dTm4x2FftUz3LCrI7yxW++D1ptcOOS0L7nM9Cxbi4YhaQMCdGumvWEAZcCK1rgUrO0UuIs30I4vlOws74vYshqNdO9nWri4MERzTYbs+wGCOHQvrhXfajIUq28RrBxrq5g68FDZ2+pFFesICpdizkBciKwtPQtLcrRc7DmVg4T2S9idJYxE82269to/YSVeVrdx5MIFgy3+S+ojNmbU/a/lJvxh7FqYELFCKn1hkcQBYWWj1P098NVbAuwWWPJi9xXhJWhYwf2EBm6/fqcPRbHiMCGUDyZqp31OtyM6ehSkBi+ZTCtZ/pzIy2P4ufMgWz1iclxVg+QWLYJWYcGadAgaYq0eg/ZLpnkV+wAJfDD2L5oOAqYsdqWGx2LEILOI8NikDXR+z8LueaKBMTzAB86wpPerDXTLdsxiOrywQe/nIIr8vie5gQVWrsaDRtYLnPPxn9ocdOxYAAABAANafv28EGWwYO43fBgAAWDNWszMpCATr0E0Dih6g3v9VV76eBXWdwx5MvjqMTVI/Y2WAZH49crVd0SECh0oGsugxHChntq62F1etx1PKwXOSytI91Neirh8jUFar+eY01f5I8mN+kQwOillVvIjIA9n/q4FDqIBSjqGjTvLGjgUaeEBAg7LDIIwHgeJriuvHiLWP4e401Z7U+JO/nSQjofryRZQN0oNTsIcuFFvgJBsXLNILlKxr9i7kI+oDJak2qua/erhVYdtyqXenqfak2hXGs2RwGBO2glfhYbvJYxewcxf+cgtXX1+6sJDQF664dbFywcBwmurRQQW4XiSzi4zXIdygzKcumln7vEuO4cxkrMm/3egimhk6l/XahRt5XaPRm5OrZ1Jo2ChnyeCsZBO8iyUYEAWnLn4gPsQNE6WR7dZFRxfpznzvouOhi+nkjJm0MlXms2RwkkSy4k0soSVIUN25/LNH9v2eno2qrA97RFNYv+4RYwIenFw9kwpLi1eJc3yMxHvwKiDssIfzIjIja/6QD2rtLx0WoNy7gPC5C68VSBscw2mqPQmZK+tFMhK6V3u1C2Mzq32S53uEu180HS3YGkKCMFhjmedFdVH82kUKbBYiHMNpqj2pW3C7Sj6cxLgaDS/Cxg/i6z2iowuJn/NDAmnLPC/MudvXLrAYGdxmOl3V1j8qeZN8OGn3zP/BH6Wx/qV3/+q3AAAAAElFTkSuQmCC'></a><div style='font-size:0.75em;line-height:1.2em;font-weight:bold;text-align:center;text-transform:uppercase'>" UNI_VERSION " (" UNI_VERSION_EXTRA ")<br>Powered by <a href='https://out-a-ti.me' target=_blank>A10001986</a> <a href='https://" WEBHOME ".out-a-ti.me' target=_blank>[Home/Updates]</a></div>";
 static const char r_link[]  = WEBHOME "r.out-a-ti.me";
+
+static const struct dashBoard myDB[] = {
+    { "Auto Throttle",254, 0 },
+    { "Off",            3, 0 },
+    { "On",             2, 0 },
+    { "Coasting",     255, 0 },
+    { "Off",            5, 0 },
+    { "On",             4, 0 },
+    { "Acceleration", 255, 0 },
+    { "Linear",         7, 0 },
+    { "Movie",          6, 0 },
+    { "Display TCD speed while off", 255, 0 },
+    { "Off",            9, 0 },
+    { "On",             8, 0 },
+    { "Volume",       255, 0 },
+    { "-",             19, 0 },
+    { "+",             18, 0 },
+    { "Key Sounds",   255, 0 },
+    { "Key 1",          0 + (0x81 << 8), WM_DB_FLG_CB },
+    { "Key 1L",        21 + (0x81 << 8), WM_DB_FLG_CB },
+    { "Key 2",          0 + (0x82 << 8), WM_DB_FLG_CB },
+    { "Key 2L",        21 + (0x82 << 8), WM_DB_FLG_CB },
+    { "Key 3",          0 + (0x83 << 8), WM_DB_FLG_CB },
+    { "Key 3L",        21 + (0x83 << 8), WM_DB_FLG_CB },
+    { "Key 4",          0 + (0x84 << 8), WM_DB_FLG_CB },
+    { "Key 4L",        21 + (0x84 << 8), WM_DB_FLG_CB },
+    { "Key 5",          0 + (0x85 << 8), WM_DB_FLG_CB },
+    { "Key 5L",        21 + (0x85 << 8), WM_DB_FLG_CB },
+    { "Key 6",          0 + (0x86 << 8), WM_DB_FLG_CB },
+    { "Key 6L",        21 + (0x86 << 8), WM_DB_FLG_CB },
+    { "Key 7",          0 + (0x87 << 8), WM_DB_FLG_CB },
+    { "Key 7L",        21 + (0x87 << 8), WM_DB_FLG_CB },
+    { "Key 8",          0 + (0x88 << 8), WM_DB_FLG_CB },
+    { "Key 8L",        21 + (0x88 << 8), WM_DB_FLG_CB },
+    { "Key 9",          0 + (0x89 << 8), WM_DB_FLG_CB },
+    { "Key 9L",        21 + (0x89 << 8), WM_DB_FLG_CB },
+    { "Stop",           1, 0 },
+    { "Music Player", 254, 0 },
+    { "Stop",          13, 0 },
+    { "Play",          12, 0 },
+    { "Prev",          15, 0 },
+    { "Next",          14, 0 },
+    { "Shuffle Off",   11, 0 },
+    { "Shuffle On",    10, 0 },
+    { "Music Folder", 255, 0 },
+    { "0",             16 + (0x80 << 8), WM_DB_FLG_CB },
+    { "5",             16 + (0x85 << 8), WM_DB_FLG_CB },
+    { "1",             16 + (0x81 << 8), WM_DB_FLG_CB },
+    { "6",             16 + (0x86 << 8), WM_DB_FLG_CB },
+    { "2",             16 + (0x82 << 8), WM_DB_FLG_CB },
+    { "7",             16 + (0x87 << 8), WM_DB_FLG_CB },
+    { "3",             16 + (0x83 << 8), WM_DB_FLG_CB },
+    { "8",             16 + (0x88 << 8), WM_DB_FLG_CB },
+    { "4",             16 + (0x84 << 8), WM_DB_FLG_CB },
+    { "9",             16 + (0x89 << 8), WM_DB_FLG_CB },
+    { NULL, 0, 0 }
+};
 
 static char newversion[8];
 static unsigned long lastUpdateCheck = 0;
@@ -455,6 +491,9 @@ bool carMode                  = false;
 static bool wifiHaveSTAConf   = false;
 static bool connectedToTCDAP  = false;
 static bool stayInAPMode      = false;  // CRSF only
+
+bool bootAPwithoutStaticIP = false;
+bool bootAPwithoutPW = false;
 
 // WiFi power management in AP mode
 bool          wifiInAPMode = false;
@@ -518,11 +557,12 @@ static void postUpdateCallback(bool);
 static void wifiDelayReplacement(unsigned int mydel);
 static void gpCallback(int);
 static bool preWiFiScanCallback();
+static void waitForConnectCallback();
 static void setCMCallback(bool enable);
+static bool dashBoardCallback(unsigned int);
+static int  dashBoardCheckCallback(const struct dashBoard *dbe);
 
 static void updateConfigPortalValues();
-
-static const char *wmBuildSelect(const char *dest, int op, const char **src, int count, char *setting, bool indent = false);
 
 static IPAddress stringToIp(char *str);
 
@@ -540,19 +580,20 @@ static void handleUploadDone();
 static void handleUploading();
 static void handleUploadDone();
 
+static bool openDataFileCallback();
+static bool writeDataFileCallback(uint8_t *buf, size_t len);
+static void closeDataFileCallback(bool del);
+static void uploadSpinnerCallback(int doStart, int progress);
+
 #ifdef HAVE_MQTT
 static void strcpyutf8(char *dst, const char *src, unsigned int len);
 static void handleMQTTTopMsg(int idx);
 static void mqttPing();
 static bool mqttReconnect(bool force = false);
 static void mqttLooper();
-static void mqttCallback(char *topic, byte *payload, unsigned int length);
 static void mqttSubscribe();
 #endif
-
-#ifdef HAVE_CRSF
-#include "src/CRSF/crsf_wifi.h"
-#endif
+static bool mqttCallback(char *topic, byte *payload, unsigned int length);
 
 
 /*
@@ -565,7 +606,11 @@ void wifi_setup()
 
     WiFiManagerParameter *wifiParmArray[] = {
 
+      &custom_wifiConRetries,
+      &custom_reconAtmp,
       &custom_asel,
+
+      &custom_hostName,
       
       &custom_sectstart_cm,
       &custom_cmhint,
@@ -575,12 +620,6 @@ void wifi_setup()
       &custom_tcdpw,
       &custom_bssidcm,
       &custom_ecm,
-      
-      &custom_hostName,
-
-      &custom_sectstart_wifi,
-      &custom_wifiConRetries,
-      &custom_reconAtmp,
 
       &custom_sectstart_ap,
       &custom_sysID,
@@ -597,23 +636,24 @@ void wifi_setup()
 
       &custom_hsel,
       
-      &custom_at,             // 6
+      &custom_at,
       &custom_coast,
       &custom_sStrict,
       &custom_tut,
       &custom_playclick,
-      &custom_playALSnd,
+      &custom_playbonoff,
       &custom_dTCDS,
   
-      &custom_sectstart_mp,   // 2
+      &custom_sectstart_mp,
       &custom_musicFolder,
   
-      &custom_sectstart_nw,   // 4
+      &custom_sectstart_nw,
       &custom_tcdIP,
       &custom_pwrMst,
+      &custom_playALSnd,
       &custom_refill,
       
-      &custom_haveSD,         // 3(4)
+      &custom_haveSD,
       &custom_CfgOnSD,
       &custom_upd,
 
@@ -621,7 +661,7 @@ void wifi_setup()
       &custom_oott,
       &custom_resat,
   
-      &custom_sectstart_hw,  // 18
+      &custom_sectstart_hw,
       #ifdef ALLOW_DIS_UB
       &custom_dBP,
       #endif
@@ -642,7 +682,7 @@ void wifi_setup()
       &custom_b7mt,
       &custom_b7mtoo,
   
-      &custom_uPL,          // 4
+      &custom_uPL,
       &custom_PLD,
       &custom_uLM,
       &custom_PMD,
@@ -653,7 +693,7 @@ void wifi_setup()
     #ifdef HAVE_MQTT
     WiFiManagerParameter *parm2Array[] = {
 
-      &custom_useMQTT,    // 5
+      &custom_useMQTT,
       &custom_state,
       &custom_mqttServer,
       &custom_mqttVers,
@@ -665,19 +705,17 @@ void wifi_setup()
 
       &custom_mqtttm,
 
+      &custom_pubSA,
+      &custom_mqsatt,
+      &custom_mqsamt,
+      &custom_mqsamr,
+
       NULL
     };
     #endif
 
     // No carMode if no CM SSID
     if(!*settings.cm_ssid) carMode = false;
-
-    // No carMode if in CRSF-stayInAPMode mode
-    #ifdef HAVE_CRSF
-    if(haveNewBoard && opModeCRSF) {
-        if((stayInAPMode = !evalBool(settings.crsfap))) carMode = false;
-    }
-    #endif
 
     // Transition from NVS-saved data to own management:
     if(!settings.ssid[0] && settings.ssid[1] == 'X') {
@@ -694,16 +732,25 @@ void wifi_setup()
 
     wm.setHostname(settings.hostName);
 
-    wm.showUploadContainer(haveSD, AA_CONTAINER, rspv, haveAudioFiles);
+    wm.showUploadContainer(haveSD, AA_CONTAINER, rspv, haveSoundPack);
 
     wm.setSaveWiFiCallback(saveWiFiCallback);
     wm.setSaveParamsCallback(saveParamsCallback);
     wm.setPreOtaUpdateCallback(preUpdateCallback);
     wm.setPostOtaUpdateCallback(postUpdateCallback);
+    if(haveSD) {
+        wm.setPackedOTACallbacks(openDataFileCallback, writeDataFileCallback, closeDataFileCallback);
+    }
+    wm.setIdDfCallback(idCFCallback, idSpCallback);
+    wm.setUploadSpinnerCallback(uploadSpinnerCallback);
     wm.setWebServerCallback(setupWebServerCallback);
     wm.setDelayReplacement(wifiDelayReplacement);
     wm.setGPCallback(gpCallback);
     wm.setPreWiFiScanCallback(preWiFiScanCallback);
+    wm.setWaitForWifiConnectCallback(waitForConnectCallback);
+
+    wm.setDashCallback(dashBoardCallback, dashBoardCheckCallback);
+    wm.setDashBoard(myDB);
 
     // Our style-overrides, the page title
     wm.setCustomHeadElement(myHead);
@@ -729,15 +776,7 @@ void wifi_setup()
     wifiReconOnFP = evalBool(settings.reconOnFP);
     wifiReactAPOnFP = evalBool(settings.reactAPOnFP);
 
-    #ifdef HAVE_CRSF
-    if(haveNewBoard) {
-        wm.setMenu(wifiMenu, TC_MENUSIZE, false);
-    } else {
-        wm.setMenu(wifiMenuNoCRSF, TC_MENUSIZE_NOCRSF, false);
-    }
-    #else
     wm.setMenu(wifiMenu, TC_MENUSIZE, false);
-    #endif
 
     // WiFi Settings
     wm.allocParms(WM_PARM_WIFI, (sizeof(wifiParmArray) / sizeof(WiFiManagerParameter *)) - 1);
@@ -776,23 +815,12 @@ void wifi_setup()
     }
     #endif
 
-    #ifdef HAVE_CRSF
-    if(haveNewBoard) {
-        wm.allocParms(WM_PARM_SETTINGS3, (sizeof(crsfParmArray) / sizeof(WiFiManagerParameter *)) - 1);
-        temp = 0;
-        while(crsfParmArray[temp]) {
-            wm.addParameter(WM_PARM_SETTINGS3, crsfParmArray[temp]);
-            temp++;
-        }
-    }
-    #endif
-
     // WiFiParameters were initialized before settings were loaded.
     // Update them to current values now.
     updateConfigPortalValues();
 
     #ifdef HAVE_MQTT
-    useMQTT = evalBool(settings.useMQTT);
+    useMQTT = evalBool(mqttsettings.useMQTT);
     #endif
 
     // stayInAPMode means carMode=false, wifiHaveSTAConf=false
@@ -840,7 +868,7 @@ void wifi_setup()
             IPAddress gw = stringToIp(ipsettings.gateway);
             IPAddress sn = stringToIp(ipsettings.netmask);
             IPAddress dns = stringToIp(ipsettings.dns);
-            wm.setSTAStaticIPConfig(ip, gw, sn, dns);
+            wm.setSTAStaticIPConfig(!bootAPwithoutStaticIP, ip, gw, sn, dns);
         }
     }
 
@@ -850,10 +878,7 @@ void wifi_setup()
     checkForUpdate();
 
 #ifdef HAVE_MQTT
-    if((!settings.mqttServer[0]) || // No server -> no MQTT
-       #ifdef HAVE_CRSF
-       (opModeCRSF)              || // CRSF mode -> no MQTT
-       #endif
+    if((!mqttsettings.mqttServer[0]) || // No server -> no MQTT
        (wifiInAPMode))              // WiFi in AP mode -> no MQTT
         useMQTT = false;  
     
@@ -863,17 +888,17 @@ void wifi_setup()
         char *t;
         int tt;
 
-        if((t = strchr(settings.mqttServer, ':'))) {
-            size_t ts = (t - settings.mqttServer) + 1;
+        if((t = strchr(mqttsettings.mqttServer, ':'))) {
+            size_t ts = (t - mqttsettings.mqttServer) + 1;
             mqttServer = (char *)malloc(ts);
             memset(mqttServer, 0, ts);
-            strncpy(mqttServer, settings.mqttServer, t - settings.mqttServer);
+            strncpy(mqttServer, mqttsettings.mqttServer, t - mqttsettings.mqttServer);
             tt = atoi(t + 1);
             if(tt > 0 && tt <= 65535) {
                 mqttPort = tt;
             }
         } else {
-            mqttServer = settings.mqttServer;
+            mqttServer = mqttsettings.mqttServer;
         }
 
         if(isIp(mqttServer)) {
@@ -904,28 +929,28 @@ void wifi_setup()
         char *t;
 
         #ifdef HAVE_MQTT_MP
-        pubMP = evalBool(settings.pubMP);
+        pubMP = evalBool(mqttsettings.pubMP);
         #endif
 
         // No WiFi power save if we're using MQTT
         origWiFiOffDelay = wifiOffDelay = 0;
 
         mqttClient.setBufferSize(MQTT_MAX_PACKET_SIZE);
-        mqttClient.setVersion(atoi(settings.mqttVers) > 0 ? 5 : 3);
+        mqttClient.setVersion(atoi(mqttsettings.mqttVers) > 0 ? 5 : 3);
         mqttClient.setClientID(settings.hostName);
 
         mqttClient.setCallback(mqttCallback);
         mqttClient.setLooper(mqttLooper);
 
-        if(*settings.mqttUser) {
-            if((t = strchr(settings.mqttUser, ':'))) {
-                size_t ts = strlen(settings.mqttUser) + 1;
+        if(*mqttsettings.mqttUser) {
+            if((t = strchr(mqttsettings.mqttUser, ':'))) {
+                size_t ts = strlen(mqttsettings.mqttUser) + 1;
                 mqttUser = (char *)malloc(ts);
-                strcpy(mqttUser, settings.mqttUser);
-                mqttUser[t - settings.mqttUser] = 0;
-                mqttPass = mqttUser + (t - settings.mqttUser + 1);
+                strcpy(mqttUser, mqttsettings.mqttUser);
+                mqttUser[t - mqttsettings.mqttUser] = 0;
+                mqttPass = mqttUser + (t - mqttsettings.mqttUser + 1);
             } else {
-                mqttUser = settings.mqttUser;
+                mqttUser = mqttsettings.mqttUser;
             }
         }
 
@@ -947,7 +972,7 @@ void wifi_setup()
 
     if(WiFi.status() == WL_CONNECTED) {
 
-        // Start the Config Portal
+        // Start the Web Portal
         wifiStartCP();
 
         // Marry us to the current TCD in carMode
@@ -1056,14 +1081,15 @@ void wifi_loop()
         // Save settings and restart esp32
 
         #ifdef REMOTE_DBG
-        Serial.println("Config Portal: Saving config");
+        Serial.println("Web Portal: Saving config");
         #endif
 
         if(wifiLoopSaveAction & WLA_WIFI) {
 
             // Parameters on WiFi Config page
-            // Note: Parameters that need to be grabbed from the server directly
-            // through getServerParam() must be handled in saveWiFiCallback().
+            // - Checkboxes are written to settings.X by WM (unless WFM_CHK_NO_SAVE)
+            // - Parameters that need to be grabbed from the server directly
+            //   through getServerParam() must be handled in saveParamsCallback().
 
             if(wifiLoopSaveAction & WLA_IP) {
                 #ifdef REMOTE_DBG
@@ -1084,7 +1110,6 @@ void wifi_loop()
             strcpytrimMAC(settings.cm_bssid, custom_bssidcm.getValue());
 
             if(*settings.cm_ssid) {
-                evalCB(settings.ecmKludge, &custom_ecm);
                 carMode = evalBool(settings.ecmKludge);
                 saveCarMode();
             }
@@ -1097,7 +1122,6 @@ void wifi_loop()
                 for ( ; *s; ++s) *s = tolower(*s);
             }
             mystrcpy(settings.wifiConRetries, &custom_wifiConRetries);
-            evalCB(settings.reconOnFP, &custom_reconAtmp);
             
             strcpytrim(settings.systemID, custom_sysID.getValue(), true);
             strcpytrim(settings.appw, custom_appw.getValue(), true);
@@ -1107,22 +1131,19 @@ void wifi_loop()
                 }
             }
             mystrcpyWiFiDelay(settings.wifiAPOffDelay, &custom_wifiAPOffDelay);
-            evalCB(settings.reactAPOnFP, &custom_reactAP);
 
             write_main_settings = true;
 
         } else if(wifiLoopSaveAction & WLA_SET1) {
 
             // Parameters on Settings page
-            // Note: Parameters that need to be grabbed from the server directly
-            // through getServerParam() must be handled in saveParamsCallback()
+            // - Checkboxes are written to settings.X by WM (unless WFM_CHK_NO_SAVE)
+            // - Parameters that need to be grabbed from the server directly
+            //   through getServerParam() must be handled in saveParamsCallback().
 
             // Extract settings saved only as secSettings
-            evalCB(settings.movieMode, &custom_sStrict);
             setBool(settings.movieMode[0], movieMode);
-            evalCB(settings.dtcds, &custom_dTCDS);
             setBool(settings.dtcds[0], displayTCDSMode);
-            evalCB(settings.upd, &custom_upd);
             setBool(settings.upd[0], showUpdAvail);
             saveAllSecCP();
 
@@ -1135,17 +1156,11 @@ void wifi_loop()
                     }
                 }
             }
-            evalCB(settings.autoThrottle, &custom_at);
-            evalCB(settings.coast, &custom_coast);
-            evalCB(settings.pwrMst, &custom_pwrMst);
             setBool(settings.autoThrottle[0], autoThrottle);
             setBool(settings.coast[0], doCoast);
             setBool(settings.pwrMst[0], powerMaster);
             updateVisMode();
             saveAllTerCP();
-
-            evalCB(settings.playClick, &custom_playclick);
-            evalCB(settings.playALsnd, &custom_playALSnd);
 
             strcpytrim(settings.tcdIP, custom_tcdIP.getValue());
             if(*settings.tcdIP) {
@@ -1157,35 +1172,8 @@ void wifi_loop()
             oldCfgOnSD = settings.CfgOnSD[0];
             evalCB(settings.CfgOnSD, &custom_CfgOnSD);
 
-            #ifdef ALLOW_DIS_UB
-            evalCB(settings.disBPack, &custom_dBP);
-            #endif
-            evalCB(settings.bPb0Maint, &custom_b0mt);
-            evalCB(settings.bPb1Maint, &custom_b1mt);
-            evalCB(settings.bPb2Maint, &custom_b2mt);
-            evalCB(settings.bPb3Maint, &custom_b3mt);
-            evalCB(settings.bPb4Maint, &custom_b4mt);
-            evalCB(settings.bPb5Maint, &custom_b5mt);
-            evalCB(settings.bPb6Maint, &custom_b6mt);
-            evalCB(settings.bPb7Maint, &custom_b7mt);
-
-            evalCB(settings.bPb0MtO, &custom_b0mtoo);
-            evalCB(settings.bPb1MtO, &custom_b1mtoo);
-            evalCB(settings.bPb2MtO, &custom_b2mtoo);
-            evalCB(settings.bPb3MtO, &custom_b3mtoo);
-            evalCB(settings.bPb4MtO, &custom_b4mtoo);
-            evalCB(settings.bPb5MtO, &custom_b5mtoo);
-            evalCB(settings.bPb6MtO, &custom_b6mtoo);
-            evalCB(settings.bPb7MtO, &custom_b7mtoo);
-
-            evalCB(settings.usePwrLED, &custom_uPL);
-            evalCB(settings.pwrLEDonFP, &custom_PLD);
-            evalCB(settings.useLvlMtr, &custom_uLM);
-            evalCB(settings.LvLMtronFP, &custom_PMD);
-            
             #ifdef HAVE_PM
             if(havePwrMon) {
-                evalCB(settings.usePwrMon, &custom_UPM);
                 mystrcpy(settings.batCap, &custom_bca);
             }
             #endif
@@ -1201,41 +1189,30 @@ void wifi_loop()
         } else if(wifiLoopSaveAction & WLA_SET2) {
 
             // Parameters on HA/MQTT Settings page
-            // Note: Parameters that need to be grabbed from the server directly
-            // through getServerParam() must be handled in saveParamsCallback()
+            // - Checkboxes are written to settings.X by WM (unless WFM_CHK_NO_SAVE)
+            // - Parameters that need to be grabbed from the server directly
+            //   through getServerParam() must be handled in saveParamsCallback().
 
             #ifdef HAVE_MQTT
-            evalCB(settings.useMQTT, &custom_useMQTT);
-            strcpytrim(settings.mqttServer, custom_mqttServer.getValue());
-            strcpyutf8(settings.mqttUser, custom_mqttUser.getValue(), sizeof(settings.mqttUser));
-            #ifdef HAVE_MQTT_MP
-            evalCB(settings.pubMP, &custom_pubMP);
-            #endif
+            strcpytrim(mqttsettings.mqttServer, custom_mqttServer.getValue());
+            strcpyutf8(mqttsettings.mqttUser, custom_mqttUser.getValue(), sizeof(mqttsettings.mqttUser));
+
+            strcpyutf8(mqttsettings.mqsa_t_tt, custom_mqsatt.getValue(), sizeof(mqttsettings.mqsa_t_tt));
+            strcpyutf8(mqttsettings.mqsa_m_tt, custom_mqsamt.getValue(), sizeof(mqttsettings.mqsa_m_tt));
+            strcpyutf8(mqttsettings.mqsa_m_re, custom_mqsamr.getValue(), sizeof(mqttsettings.mqsa_m_re));
 
             write_mqtt_settings();
             #endif
 
-        } else if(wifiLoopSaveAction & WLA_SET3) {
-          
-            // Parameters on CRSF/ELRS Settings page
-            // Note: Parameters that need to be grabbed from the server directly
-            // through getServerParam() must be handled in saveParamsCallback()
-            
-            #ifdef HAVE_CRSF
-            write_main_settings = crsf_wifi_loop_settings();
-            #endif
-            
         }
 
         if(write_main_settings) write_settings();
-
-        // Reset esp32 to load new settings
         
         // Unregister from TCD
         bttfn_remote_unregister();
        
         #ifdef REMOTE_DBG
-        Serial.println("Config Portal: Restarting ESP....");
+        Serial.println("Web Portal: Restarting ESP....");
         #endif
         Serial.flush();
         
@@ -1292,6 +1269,7 @@ static void wifiConnect(bool APonly, bool deferConfigPortal)
 {
     char realAPName[16];
     char *mssid, *mpass, *mbssid;
+    char *appw = bootAPwithoutPW ? NULL : settings.appw;
     
     if(carMode) {
         mssid = settings.cm_ssid;
@@ -1310,12 +1288,12 @@ static void wifiConnect(bool APonly, bool deferConfigPortal)
 
     // If APonly is true (CRSF), carMode is always false
     if(APonly) {
-        wm.startAPModeAndPortal(realAPName, settings.appw, settings.ssid, settings.pass);
+        wm.startAPModeAndPortal(realAPName, appw, settings.ssid, settings.pass);
     }
     
     // Connect using saved credentials if they exist
     // If connection fails it starts an access point with the specified name
-    if(!APonly && wm.wifiConnect(mssid, mpass, mbssid, realAPName, settings.appw)) {
+    if(!APonly && wm.wifiConnect(mssid, mpass, mbssid, realAPName, appw)) {
         #ifdef REMOTE_DBG
         Serial.println("WiFi connected");
         #endif
@@ -1347,6 +1325,16 @@ static void wifiConnect(bool APonly, bool deferConfigPortal)
         wifiIsOff = false;
         wifiOnNow = millis();
         wifiAPIsOff = false;  // Sic! Allows checks like if(wifiAPIsOff || wifiIsOff)
+
+        // Now delete static IP if user likely wanted us to.
+        // (Same boot-procedure also clears AP pw, which
+        // does not apply in STA mode. So we're guessing
+        // if connected, user likely wanted us to delete
+        // the static IP.)
+        if(!carMode && bootAPwithoutStaticIP) {
+            deleteIpSettings();
+            bootAPwithoutStaticIP = false;
+        }
 
     } else {
         #ifdef REMOTE_DBG
@@ -1487,6 +1475,8 @@ void wifiOn(unsigned long newDelay)
     // Note that wifiInAPMode now reflects the
     // result of our above wifiConnect() call
 
+    Now = millis();
+
     if(wifiInAPMode) {
 
         #ifdef REMOTE_DBG
@@ -1570,6 +1560,15 @@ bool wifiNeedReConnect(bool &blocks)
 
         blocks = true;
         return true;
+    }
+}
+
+static void wifiRestartPSTimer()
+{
+    if(wifiInAPMode) {
+        wifiAPModeNow = millis();
+    } else {
+        wifiOnNow = millis();
     }
 }
 
@@ -1707,9 +1706,7 @@ static void saveWiFiCallback(const char *ssid, const char *pass, const char *bss
     // hash will decide on save/not save.)
     // This is also used to "forget" a saved WiFi network, in
     // which case ssid and pass are empty strings.
-    memset(settings.ssid, 0, sizeof(settings.ssid));
-    memset(settings.pass, 0, sizeof(settings.pass));
-    memset(settings.bssid, 0, sizeof(settings.bssid));
+    clearWiFiCredentials();
     if(*ssid) {
         strncpy(settings.ssid, ssid, sizeof(settings.ssid) - 1);
         strncpy(settings.pass, pass, sizeof(settings.pass) - 1);
@@ -1753,13 +1750,8 @@ static void saveParamsCallback(int paramspage)
         break;
     case 2:
         #ifdef HAVE_MQTT
-        getServerParam("mprot", settings.mqttVers, 1, 0, 1, 0);
+        getServerParam("mprot", mqttsettings.mqttVers, 1, 0, 1, 0);
         for(int i = 0; i < 8; i++) handleMQTTTopMsg(i);
-        #endif
-        break;
-    case 3:
-        #ifdef HAVE_CRSF
-        crsf_wifi_saveParamsCallback();
         #endif
         break;
     }
@@ -1813,6 +1805,11 @@ static bool preWiFiScanCallback()
     return true;
 }
 
+static void waitForConnectCallback()
+{
+    audio_lookup_files();
+}
+
 static void wifiDelayReplacement(unsigned int mydel)
 {
     if((mydel > 30) && audioInitDone) {
@@ -1851,6 +1848,46 @@ static void setCMCallback(bool enable)
     else       wifiLoopSaveAction &= ~WLA_SET_CM_ON;
 }
 
+static bool dashBoardCallback(unsigned int cmd)
+{
+    byte i[2];
+    
+    i[0] = cmd & 0xff;
+    i[1] = (cmd >> 8) & 0xff;
+
+    // Keep WiFi from entering power-save while
+    // user is actively using the Dash Board
+    wifiRestartPSTimer();
+
+    return mqttCallback(NULL, i, 5);
+}
+
+static int dashBoardCheckCallback(const struct dashBoard *dbe)
+{
+    int res = 0;
+    int c = dbe->cmd & 0x7f;
+    int p = dbe->cmd >> 8;
+    bool l = true;
+    switch(c) {
+    case 16:
+        p &= 0x7f;
+        if(p > 9 || (mfstatus[p] != 1 && mfstatus[p] != -1)) {
+            res |= WM_DB_RFLG_DIS;
+        }
+        break;
+    case 0:        
+      l = false;
+      // fall through
+    case 21:
+        p &= 0x7f;
+        if(p < 1 || p > 9 || !have_key_sound(p, l)) {
+            res |= WM_DB_RFLG_DIS;
+        }
+        break;
+    }
+    return res;
+}
+
 // Use this only ahead of reboots.
 void wifiMDNSGoodBye()
 {
@@ -1866,12 +1903,6 @@ static void updateConfigPortalValues()
     wm.updateParameters(WM_PARM_SETTINGS);
     #ifdef HAVE_MQTT
     wm.updateParameters(WM_PARM_SETTINGS2);
-    #endif
-    #ifdef HAVE_CRSF
-    if(haveNewBoard) {
-        wm.updateParameters(WM_PARM_SETTINGS3);
-        crsf_wifi_updateConfigPortalValues();
-    }
     #endif
 }
 
@@ -1915,7 +1946,7 @@ static const char *buildBanner(const char *msg, const char *col, int op)
     return str;
 }
 
-static unsigned int calcSelectMenu(const char **theHTML, int cnt, char *setting, bool indent = false)
+static unsigned int calcSelectMenu(const char * const *theHTML, int cnt, char *setting, bool indent = false)
 {
     int sr = atoi(setting);
 
@@ -1938,7 +1969,7 @@ static unsigned int calcSelectMenu(const char **theHTML, int cnt, char *setting,
     return l + 8;
 }
 
-static void buildSelectMenu(char *target, const char **theHTML, int cnt, char *setting, bool indent = false)
+static void buildSelectMenu(char *target, const char * const *theHTML, int cnt, char *setting, bool indent = false)
 {
     int sr = atoi(setting);
 
@@ -1957,7 +1988,7 @@ static void buildSelectMenu(char *target, const char **theHTML, int cnt, char *s
     }
 }
 
-static const char *wmBuildSelect(const char *dest, int op, const char **src, int count, char *setting, bool indent)
+static const char *wmBuildSelect(const char *dest, int op, const char * const *src, int count, char *setting, bool indent)
 {
     if(op == WM_CP_DESTROY) {
         if(dest) free((void *)dest);
@@ -1978,7 +2009,7 @@ static const char *wmBuildSelect(const char *dest, int op, const char **src, int
     return str;
 }
 
-static unsigned int lengthRadioButtons(const char **theHTML, int cnt, char *setting)
+static unsigned int lengthRadioButtons(const char * const *theHTML, int cnt, char *setting)
 {
     unsigned int mysize = STRLEN(rad0) - 2 + strlen(theHTML[0]) + strlen(theHTML[1]) + STRLEN(rad2);
     int i, j = strlen(theHTML[2]), sr = atoi(setting);
@@ -1992,7 +2023,7 @@ static unsigned int lengthRadioButtons(const char **theHTML, int cnt, char *sett
     return mysize;
 }
 
-static void buildRadioButtons(char *target, const char **theHTML, int cnt, char *setting)
+static void buildRadioButtons(char *target, const char * const *theHTML, int cnt, char *setting)
 {
     int i, sr = atoi(setting);
     
@@ -2006,7 +2037,7 @@ static void buildRadioButtons(char *target, const char **theHTML, int cnt, char 
     strcat(target, rad99);
 }
 
-static const char *wmBuildRadioButtons(const char *dest, int op, const char **theHTML, int cnt, char *setting)
+static const char *wmBuildRadioButtons(const char *dest, int op, const char * const *theHTML, int cnt, char *setting)
 {
     if(op == WM_CP_DESTROY) {
         if(dest) free((void *)dest);
@@ -2138,7 +2169,9 @@ static const char *wmBuildMusicFolder(const char *dest, int op)
         return NULL;
     }
 
-    sprintf(settings.musicFolder, "%1d", musFolderNum);
+    //sprintf(settings.musicFolder, "%1d", musFolderNum);
+    *settings.musicFolder = musFolderNum + '0';
+    settings.musicFolder[1] = 0;
 
     unsigned int l = calcSelectMenu(musFoldCustHTMLSrc, 12, settings.musicFolder);
 
@@ -2213,14 +2246,14 @@ static const char *wmBuildBatType(const char *dest, int op)
 #ifdef HAVE_MQTT
 static const char *wmBuildMQTTprot(const char *dest, int op)
 {
-    return wmBuildSelect(dest, op, mqttpCustHTMLSrc, 4, settings.mqttVers, false);
+    return wmBuildSelect(dest, op, mqttpCustHTMLSrc, 4, mqttsettings.mqttVers, false);
 }
 
 static const char *wmBuildMQTTstate(const char *dest, int op)
 {
     // Check original setting, not "useMQTT" which
     // might be overruled.
-    if(!evalBool(settings.useMQTT)) {
+    if(!evalBool(mqttsettings.useMQTT)) {
         return NULL;
     }
     
@@ -2313,7 +2346,7 @@ static const char *wmBuildMQTTTM(const char *dest, int op)
     }
     const char HTTP_SECT_HEAD[] = "<div class='ss'>";
     const char HTTP_SECT_FOOT[] = "</div>";
-    const char mqtttm1[] = "<label for='%s'>Button %d topic</label><br><input id='%s' name='%s' maxlength='127' value='%s'%s><br><label for='%s'>Button %d message on ON</label><br><input id='%s' name='%s' maxlength='63' value='%s'%s><br><label for='%s'>Button %d message on OFF</label><br><input id='%s' name='%s' maxlength='63' value='%s' class='mb15'%s><br>";
+    const char mqtttm1[] = "<label for='%s'>Futaba Switch %d topic</label><br><input id='%s' name='%s' maxlength='127' value='%s'%s><br><label for='%s'>Message on ON</label><br><input id='%s' name='%s' maxlength='63' value='%s'%s><br><label for='%s'>Message on OFF</label><br><input id='%s' name='%s' maxlength='63' value='%s' class='mb15'%s><br>";
     const char mqtttmp1[] = " placeholder='Example: home/lights/1/'";
     const char mqtttmp2[] = " placeholder='Example: ON'";
     const char mqtttmp3[] = " placeholder='Example: OFF'";
@@ -2322,12 +2355,12 @@ static const char *wmBuildMQTTTM(const char *dest, int op)
 
     l += STRLEN(HTTP_SECT_HEAD) + STRLEN(HTTP_SECT_FOOT) + STRLEN(mqtttmp1) + STRLEN(mqtttmp2) + STRLEN(mqtttmp3) + 4;
     for(int i = 0; i < 8; i++) {
-        l += STRLEN(mqtttm1) - (2*18);
+        l += STRLEN(mqtttm1) - (2*16);
         l += (STRLEN(mqnmt) * 3) + (STRLEN(mqnmo) * 3) + (STRLEN(mqnmf) * 3);
-        l += 3;   // '1'-'8' 1x topic, 1x on, 1x off
-        l += strlen(settings.mqttbt[i]);
-        l += strlen(settings.mqttbo[i]);
-        l += strlen(settings.mqttbf[i]);
+        l += 1;   // '1'-'8' 1x topic
+        l += strlen(mqttsettings.mqttbt[i]);
+        l += strlen(mqttsettings.mqttbo[i]);
+        l += strlen(mqttsettings.mqttbf[i]);
     }
 
     if(op == WM_CP_LEN) {
@@ -2341,9 +2374,9 @@ static const char *wmBuildMQTTTM(const char *dest, int op)
     for(int i = 0; i < 8; i++) {
         mqnmt[2] = mqnmo[2] = mqnmf[2] = i + '0';
         sprintf(str + strlen(str), mqtttm1,
-               mqnmt, i + 1, mqnmt, mqnmt, settings.mqttbt[i], !i ? mqtttmp1 : "",
-               mqnmo, i + 1, mqnmo, mqnmo, settings.mqttbo[i], !i ? mqtttmp2 : "",
-               mqnmf, i + 1, mqnmf, mqnmf, settings.mqttbf[i], !i ? mqtttmp3 : "");
+               mqnmt, i + 1, mqnmt, mqnmt, mqttsettings.mqttbt[i], !i ? mqtttmp1 : "",
+               mqnmo, mqnmo, mqnmo, mqttsettings.mqttbo[i], !i ? mqtttmp2 : "",
+               mqnmf, mqnmf, mqnmf, mqttsettings.mqttbf[i], !i ? mqtttmp3 : "");
     }
     strcat(str, HTTP_SECT_FOOT);
 
@@ -2376,11 +2409,6 @@ static void allocUplArrays()
 static void setupWebServerCallback()
 {
     wm.server->on(R_updateacdone, HTTP_POST, &handleUploadDone, &handleUploading);
-    #ifdef HAVE_CRSF
-    if(haveNewBoard && opModeCRSF) {
-        wm.server->on("/elrsraw", HTTP_GET, &handleELRSRawRead);
-    }
-    #endif
 }
 
 static void doCloseACFile(int idx, bool doRemove)
@@ -2399,7 +2427,7 @@ static void handleUploading()
     if(upload.status == UPLOAD_FILE_START) {
 
           String c = upload.filename;
-          const char *illChrs = "|~><:*?\" ";
+          static const char *illChrs = "|~><:*?\" ";
           int temp;
           char tempc;
 
@@ -2434,6 +2462,7 @@ static void handleUploading()
               if(!numUploads) {
                   allocUplArrays();
                   preUpdateCallback();
+                  doUploadSpinner(1, -1);
               }
     
               haveACFile = openUploadFile(c, acFile, numUploads, haveAC, opType[numUploads], ACULerr[numUploads]);
@@ -2450,6 +2479,8 @@ static void handleUploading()
               if(writeACFile(acFile, upload.buf, upload.currentSize) != upload.currentSize) {
                   doCloseACFile(numUploads, true);
                   ACULerr[numUploads] = UPL_WRERR;
+              } else {
+                  doUploadSpinner(0, -1);
               }
           }
 
@@ -2504,7 +2535,7 @@ static void handleUploadDone()
         if(opType[i] > 0) {
             haveAC = true;
             if(!ACULerr[i]) {
-                if(!check_if_default_audio_present()) {
+                if(!check_for_new_sp()) {
                     haveAC = false;
                     ACULerr[i] = UPL_BADERR;
                     removeACFile(i);
@@ -2545,7 +2576,7 @@ static void handleUploadDone()
     buflen += 8;
 
     if(!(buf = (char *)malloc(buflen))) {
-        buf = (char *)(haveErrs ? ebuf : dbuf);
+        buf = (char *)((!haveSD || haveErrs) ? ebuf : dbuf);
     } else {
         strcpy(buf, wm.getHTTPSTART(titStart));
         if(titStart >= 0) {
@@ -2603,13 +2634,64 @@ static void handleUploadDone()
     }
     */
     
-    String str(buf);
-    wm.server->send(200, "text/html", str);
+    wm.server->send(200, "text/html", buf);
 
-    // Reboot required even for mp3 upload, because for most files, we check
-    // during boot if they exist (to avoid repeatedly failing open() calls)
-
+    // Reboot required. Period.
     doReboot();
+}
+
+static bool openDataFileCallback()
+{
+    String fn = ".bin";
+    
+    if(!numUploads) {
+        allocUplArrays();
+    } else {
+        return false;
+    }
+
+    haveACFile = openUploadFile(fn, acFile, numUploads, haveAC, opType[numUploads], ACULerr[numUploads]);
+
+    return haveACFile;
+}
+
+static bool writeDataFileCallback(uint8_t *buf, size_t len)
+{
+    bool ret = false;
+    if(haveACFile) {
+        if(writeACFile(acFile, buf, len) != len) {
+            doCloseACFile(numUploads, true);
+            ACULerr[numUploads] = UPL_WRERR;
+        } else {
+            ret = true;
+        }
+    }
+    return ret;
+}
+
+static void closeDataFileCallback(bool del)
+{
+    doCloseACFile(numUploads, del);
+    
+    if(!del && opType[numUploads] >= 0) {
+        renameUploadFile(numUploads);
+    }
+    
+    numUploads++;
+}
+
+static void uploadSpinnerCallback(int doStart, int progress)
+{
+    doUploadSpinner(doStart, progress);
+}
+
+bool idCFCallback(uint8_t *dbuf, size_t len)
+{
+    if(len > 4) {
+        return !strncmp((char *)dbuf, CFMAGIC, 4);
+    }
+
+    return false;
 }
 
 bool wifi_getIP(uint8_t& a, uint8_t& b, uint8_t& c, uint8_t& d)
@@ -2698,7 +2780,7 @@ static bool isNumString(char *s)
 
 static void getServerParam(const char *name, char *destBuf, size_t length, int minval, int maxval, int defaultVal)
 {
-    int i;
+    int i = defaultVal;
     memset(destBuf, 0, length + 1);
     strncpy(destBuf, wm.server->arg(name).c_str(), length);
     if(*destBuf) {
@@ -2817,9 +2899,9 @@ static void handleMQTTTopMsg(int idx)
     int sz;
     mqnmt[2] = mqnmo[2] = mqnmf[2] = idx + '0';
 
-    memset(settings.mqttbt[idx], 0, sizeof(settings.mqttbt[0]));
-    memset(settings.mqttbo[idx], 0, sizeof(settings.mqttbo[0]));
-    memset(settings.mqttbf[idx], 0, sizeof(settings.mqttbf[0]));
+    memset(mqttsettings.mqttbt[idx], 0, sizeof(mqttsettings.mqttbt[0]));
+    memset(mqttsettings.mqttbo[idx], 0, sizeof(mqttsettings.mqttbo[0]));
+    memset(mqttsettings.mqttbf[idx], 0, sizeof(mqttsettings.mqttbf[0]));
     
     // We don't allow the single quote (') since it messes
     // up our HTML. Maybe escape it.. in the future.
@@ -2827,22 +2909,22 @@ static void handleMQTTTopMsg(int idx)
     String tt = wm.server->arg(mqnmt);
     if((sz = tt.length())) {
         sz++;
-        if(sz > sizeof(settings.mqttbt[0])) sz = sizeof(settings.mqttbt[0]);
-        strcpyutf8(settings.mqttbt[idx], tt.c_str(), sz);
+        if(sz > sizeof(mqttsettings.mqttbt[0])) sz = sizeof(mqttsettings.mqttbt[0]);
+        strcpyutf8(mqttsettings.mqttbt[idx], tt.c_str(), sz);
     }
 
     String tm = wm.server->arg(mqnmo);
     if((sz = tm.length())) {
         sz++;
-        if(sz > sizeof(settings.mqttbo[0])) sz = sizeof(settings.mqttbo[0]);
-        strcpyutf8(settings.mqttbo[idx], tm.c_str(), sz);
+        if(sz > sizeof(mqttsettings.mqttbo[0])) sz = sizeof(mqttsettings.mqttbo[0]);
+        strcpyutf8(mqttsettings.mqttbo[idx], tm.c_str(), sz);
     }
 
     String tf = wm.server->arg(mqnmf);
     if((sz = tf.length())) {
         sz++;
-        if(sz > sizeof(settings.mqttbf[0])) sz = sizeof(settings.mqttbf[0]);
-        strcpyutf8(settings.mqttbf[idx], tf.c_str(), sz);
+        if(sz > sizeof(mqttsettings.mqttbf[0])) sz = sizeof(mqttsettings.mqttbf[0]);
+        strcpyutf8(mqttsettings.mqttbf[idx], tf.c_str(), sz);
     }
 }
 
@@ -2861,45 +2943,49 @@ static uint16_t a2i(char *p)
 
     return (uint16_t)t;
 }
+#endif
 
-static void mqttCallback(char *topic, byte *payload, unsigned int length)
+static bool mqttCallback(char *topic, byte *payload, unsigned int length)
 {
-    int i = 0, j, ml = (length <= 255) ? length : 255;
+    int i = 0, j, tblen = 0, ml = (length <= 255) ? length : 255;
     char tempBuf[256];
-    static const char *cmdList[] = {
-      "PLAYKEY_",         // 0  PLAYKEY_1..PLAYKEY_9, PLAYKEY_1L..PLAYKEY9L
-      "STOPKEY",          // 1
-      "AUTOTHROTTLE_ON",  // 2
-      "AUTOTHROTTLE_OFF", // 3
-      "COASTING_ON",      // 4
-      "COASTING_OFF",     // 5
-      "MOVIEACCEL_ON",    // 6
-      "MOVIEACCEL_OFF",   // 7
-      "DISPTCDSPD_ON",    // 8
-      "DISPTCDSPD_OFF",   // 9
-      "MP_SHUFFLE_ON",    // 10 
-      "MP_SHUFFLE_OFF",   // 11
-      "MP_PLAY",          // 12
-      "MP_STOP",          // 13
-      "MP_NEXT",          // 14
-      "MP_PREV",          // 15
-      "MP_FOLDER_",       // 16  MP_FOLDER_0..MP_FOLDER_9
-      "INJECT_",          // 17
-      "VOLUME_UP",        // 18
-      "VOLUME_DOWN",      // 19
-      "VOLUME_SET_",      // 20  VOLUME_SET_0..VOLUME_SET_100
+    const char *t;
+    bool res = true;
+    static const char *cmdList[] = {   // ATTN: 0x40 differs in meaning to other props
+      "\x08" "PLAYKEY_",         // 0  PLAYKEY_1..PLAYKEY_9, PLAYKEY_1L..PLAYKEY9L
+      "\x07" "STOPKEY",          // 1
+      "\x8f" "AUTOTHROTTLE_ON",  // 2  executed here
+      "\x90" "AUTOTHROTTLE_OFF", // 3  executed here
+      "\x8b" "COASTING_ON",      // 4  executed here
+      "\x8c" "COASTING_OFF",     // 5  executed here
+      "\x8d" "MOVIEACCEL_ON",    // 6  executed here
+      "\x8e" "MOVIEACCEL_OFF",   // 7  executed here
+      "\x8d" "DISPTCDSPD_ON",    // 8  executed here
+      "\x8e" "DISPTCDSPD_OFF",   // 9  executed here
+      "\x0d" "MP_SHUFFLE_ON",    // 10 
+      "\x0e" "MP_SHUFFLE_OFF",   // 11
+      "\x07" "MP_PLAY",          // 12
+      "\x07" "MP_STOP",          // 13
+      "\x07" "MP_NEXT",          // 14
+      "\x07" "MP_PREV",          // 15
+      "\x8a" "MP_FOLDER_",       // 16  MP_FOLDER_0..MP_FOLDER_9
+      "\xa7" "INJECT_",          // 17
+      "\x89" "VOLUME_UP",        // 18  executed here
+      "\x8b" "VOLUME_DOWN",      // 19  executed here
+      "\xab" "VOLUME_SET_",      // 20  executed here             VOLUME_SET_0..VOLUME_SET_100
+      "\x09" "PLAYLKEY_",        // 21  PLAYLKEY_1..PLAYLKEY_9
       #ifdef HAVE_MQTT_MP
-      "MP_REQSTATUS",     // 21  must be last due to ifdef
+      "\xec" "MP_REQSTATUS",     // 22  executed here or queued. must be last due to ifdef
       #endif
       NULL
     };
     static const char *cmdList2[] = {
-      "PREPARE",          // 0
-      "TIMETRAVEL",       // 1
-      "REENTRY",          // 2
-      "ABORT_TT",         // 3
-      "ALARM",            // 4
-      "WAKEUP",           // 5
+      "\x07" "PREPARE",          // 0
+      "\x0a" "TIMETRAVEL",       // 1
+      "\x07" "REENTRY",          // 2
+      "\x08" "ABORT_TT",         // 3
+      "\x05" "ALARM",            // 4
+      "\x06" "WAKEUP",           // 5
       NULL
     };
 
@@ -2909,27 +2995,34 @@ static void mqttCallback(char *topic, byte *payload, unsigned int length)
     // Do not stuff that messes with display, input,
     // etc.
 
-    if(!length) return;
+    if(ml < 4)
+        return false;
 
-    memcpy(tempBuf, (const char *)payload, ml);
-    tempBuf[ml] = 0;
-    for(j = 0; j < ml; j++) {
-        if(tempBuf[j] >= 'a' && tempBuf[j] <= 'z') tempBuf[j] &= ~0x20;
+    if(topic) {
+        char a;
+        for(tblen = 0; (tblen < ml) && (a = *payload++); tblen++) {
+            if(a >= 'a' && a <= 'z') a &= ~0x20;
+            tempBuf[tblen] = a;
+        }
+        tempBuf[tblen] = 0;
     }
 
-    if(!strcmp(topic, "bttf/tcd/pub")) {
+    if(topic && !strcmp(topic, "bttf/tcd/pub")) {
+
+        #ifdef HAVE_MQTT
 
         // Commands from TCD
 
-        while(cmdList2[i]) {
-            j = strlen(cmdList2[i]);
-            if((length >= j) && !strncmp((const char *)tempBuf, cmdList2[i], j)) {
+        while((t = cmdList2[i])) {
+            j = *t++;
+            if((tblen >= j) && !strncmp((const char *)tempBuf, t, j)) {
                 break;
             }
             i++;          
         }
 
-        if(!cmdList2[i]) return;
+        if(!t)
+            return false;
 
         switch(i) {
         case 0:
@@ -2949,7 +3042,7 @@ static void mqttCallback(char *topic, byte *payload, unsigned int length)
                         networkTimeTravel = true;
                         networkReentry = false;
                         networkAbort = false;
-                        if(strlen(tempBuf) == 20) {
+                        if(tblen == 20) {
                             networkLead = a2i(&tempBuf[11]);
                             networkP1 = a2i(&tempBuf[16]);
                         } else {
@@ -2988,72 +3081,208 @@ static void mqttCallback(char *topic, byte *payload, unsigned int length)
             }
             break;
         }
-       
-    } else if(!remBusy && !strcmp(topic, "bttf/remote/cmd")) {
+
+        #endif
+
+    } else if (!topic || !strcmp(topic, "bttf/remote/cmd")) {
 
         // User commands
 
-        int tblen = 0;
+        uint8_t k = 0;
+        bool q = false;
 
-        while(cmdList[i]) {
-            j = strlen(cmdList[i]);
-            if((length >= j) && !strncmp((const char *)tempBuf, cmdList[i], j)) {
-                break;
+        if(!topic) {
+
+            // DB does not accept commands while busy/calibration.
+            if((csf & CSF_CALIBMD) || remBusy)
+                return false;
+
+            i = *payload;
+            j = *(payload + 1);
+            if(j & 0x80) {
+                unsigned int l = j & 0x7f;
+                if(l > 99) { tempBuf[tblen++] = '1'; l -= 100; }
+                if(l > 9)  { tempBuf[tblen++] = (l / 10) + '0'; }
+                tempBuf[tblen++] = (l % 10) + '0';
+            } else {
+                if(i & 0x80) tempBuf[tblen++] = '_';
+                tempBuf[tblen++] = j;
             }
-            i++;          
-        }
+            tempBuf[tblen] = 0;
 
-        if(!cmdList[i]) return;
+            i &= 0x7f;
+            if(i >= (sizeof(cmdList) / sizeof(cmdList[0])) - 1)
+                return false;
+
+            k = *cmdList[i];
+            if(k & 0x20)
+                return false;
+
+            j = 0;
+
+            // Since there is no command execution during all this,
+            // we also don't queue commands. Would be confusing. Instead,
+            // we let through only those that we execute immediately.
+            // So, 0x40 means "pass despite sequence".
+            if(((csf & (CSF_TCDINP0|CSF_TT|CSF_KEEPCOUNTING)) || throttlePos) && (!(k & 0x40)))
+                return false;
+          
+        } else {
+
+            while((t = cmdList[i])) {
+                j = k = *t++;
+                j &= 0x1f;
+                #ifdef ESP32
+                if((tblen >= j) && (*(uint32_t *)tempBuf == *(uint32_t *)t)) {
+                    if(!strncmp((const char *)tempBuf+4, t+4, j-4)) {
+                        break;
+                    }
+                }
+                #else
+                if((tblen >= j) && !strncmp((const char *)tempBuf, t, j)) {
+                    break;
+                }
+                #endif
+                i++;      
+            }
+    
+            if(!t)
+                return false;
+
+            // MQTT does not refuse commands. We queue instead.
+            if((csf & (CSF_TCDINP0|CSF_CALIBMD|CSF_TT|CSF_KEEPCOUNTING)) || throttlePos || remBusy)
+                q = true;
+        }
 
         // ATTN: Unlike on other props, execute_remote_command()
         // is also called while fake-off!
 
-        tblen = strlen(tempBuf);
+        // Ignore (and don't even queue) those if off
+        if((csf & CSF_OFF) && (!(k & 0x80)))
+            return false;
 
         switch(i) {
         case 0:
+        case 21:
             if(tblen > j && tempBuf[j] >= '1' && tempBuf[j] <= '9') {
-                bool l = (tblen > j+1 && tempBuf[j+1] == 'L');
-                addCmdQueue(500 + (uint32_t)(tempBuf[j] - '0') + (l ? 10 : 0));
+                int  k = tempBuf[j] - '0';
+                bool l = (i == 21) || (tblen > j+1 && tempBuf[j+1] == 'L');
+                if(have_key_sound(k, l)) {
+                    if(l) k += 10;
+                    res = addCmdQueue(500 + k);
+                } else res = false;
+            }
+            break;
+        case 2:
+        case 3:
+            if(q) {
+                res = addCmdQueue(1000 + i);
+            } else {
+                setAutoThrottle((i == 2));
+            }
+            break;
+        case 4:
+        case 5:
+            if(q) {
+                res = addCmdQueue(1000 + i);
+            } else {
+                setCoast((i == 4));
+            }
+            break;
+        case 6:
+        case 7:
+            if(q) {
+                res = addCmdQueue(1000 + i);
+            } else {
+                setMovieMode((i == 6));
+            }
+            break;
+        case 8:
+        case 9:
+            if(q) {
+                res = addCmdQueue(1000 + i);
+            } else {
+                setDisplayTCDS((i == 8));
             }
             break;
         case 10:
         case 11:
-            addCmdQueue((i == 10) ? 555 : 222);
+            res = addCmdQueue((i == 10) ? 555 : 222);
             break;
         case 16:
             if(tblen > j && tempBuf[j] >= '0' && tempBuf[j] <= '9') {
-                addCmdQueue(50 + (uint32_t)(tempBuf[j] - '0'));
-            }
+                int f = tempBuf[j] - '0';
+                if(mfstatus[f] == 1 || mfstatus[f] == -1) {
+                    res = addCmdQueue(50 + f);
+                } else res = false;
+            } else res = false;
             break;
         case 17:
             if(tblen > j) {
-                addCmdQueue(atoi(tempBuf+j) | 0x80000000);
+                res = addCmdQueue(atoi(tempBuf+j) | 0x80000000);
+            }
+            break;
+        case 18:
+            if(q) {
+                res = addCmdQueue(1000 + i);
+            } else {
+                if(aud_state.curVolume < VOL_LEVELS - 1) {
+                    aud_state.curVolume++;
+                    volWasChanged();
+                } else res = false;
+                playVolChgSound();      // Play every time on vol increase command
+            }
+            break;
+        case 19:
+            if(q) {
+                res = addCmdQueue(1000 + i);
+            } else {
+                if(aud_state.curVolume > 0) {
+                    aud_state.curVolume--;
+                    volWasChanged();
+                    playVolChgSound();  // No need to play if vol was already 0
+                } else res = false;
             }
             break;
         case 20:
             if(tblen > j && tempBuf[j] >= '0' && tempBuf[j] <= '9') {
                 int p = atoi(tempBuf+j);
                 if(p >= 0 && p <= 100) {
-                    addCmdQueue(300 + ((VOL_LEVELS - 1) * p / 100));
-                }
-            }
+                    p = (VOL_LEVELS - 1) * p / 100;
+                    if(q) {
+                        res = addCmdQueue(300 + p);
+                    } else {
+                        aud_state.curVolume = p;
+                        volWasChanged();
+                        playVolChgSound();
+                    }
+                } else res = false;
+            } else res = false;
             break;
-        #ifdef HAVE_MQTT_MP    
-        case 21:
-            if((!(csf & CSF_OFF)) && ((csf & (CSF_TCDINP0|CSF_TT|CSF_KEEPCOUNTING)) || throttlePos)) {
-                addCmdQueue(1021);
+        case 22:
+            #ifdef HAVE_MQTT_MP
+            if((!(csf & CSF_OFF)) && q) {
+                res = addCmdQueue(1022);
             } else {
                 mp_sendStatus(1);
             }
+            #endif
             break;
-        #endif            
+        case 12:
+        case 14:
+        case 15:
+            if(!haveMusic) return false;
+            // fall through
         default:
-            addCmdQueue(1000 + i);
+            res = addCmdQueue(1000 + i);
         }
             
-    } 
+    }
+
+    return res;
 }
+
+#ifdef HAVE_MQTT
 
 #ifdef REMOTE_DBG
 #define MQTT_FAILCOUNT 6

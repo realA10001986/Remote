@@ -1,7 +1,7 @@
 /*
  * -------------------------------------------------------------------
  * Remote Control
- * (C) 2024-2026 Thomas Winischhofer (A10001986)
+ * (C) 2024-2027 Thomas Winischhofer (A10001986)
  * https://github.com/realA10001986/Remote
  * https://remote.out-a-ti.me
  *
@@ -15,8 +15,8 @@
  ***                          Version Strings                          ***
  *************************************************************************/
 
-#define RM_VERSION_REV "V1.27"              // Do NOT change format.
-#define REMOTE_VERSION_EXTRA "SEP202026"
+#define RM_VERSION_REV "V2.01"              // Do NOT change format.
+#define REMOTE_VERSION_EXTRA "JAN022027"
 
 /*************************************************************************
  ***             Configuration for hardware/peripherals                ***
@@ -49,8 +49,6 @@
 // (Was used for prototype)
 //#define ALLOW_DIS_UB
 
-//#define HAVE_CRSF
-
 /*************************************************************************
  ***                               Debug                               ***
  *************************************************************************/
@@ -63,12 +61,7 @@
  ***                             Sanitation                            ***
  *************************************************************************/
 
-#ifdef HAVE_CRSF
-#define V_CRSF "C"
-#else
-#define V_CRSF ""
-#endif 
-#define REMOTE_VERSION RM_VERSION_REV V_CRSF
+#define REMOTE_VERSION RM_VERSION_REV
 
 /*************************************************************************
  ***                  esp32-arduino version detection                  ***
@@ -79,6 +72,8 @@
 #ifdef ESP_ARDUINO_VERSION_MAJOR
     #if ESP_ARDUINO_VERSION < ESP_ARDUINO_VERSION_VAL(2,0,8)
     #error "ESP-arduino >= 2.0.8 required"
+    #elif ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3,0,0)
+    #error "ESP-arduino 2.x required"
     #endif
 #endif
 #endif

@@ -1,56 +1,52 @@
 /*
  * -------------------------------------------------------------------
  * Remote Control
- * (C) 2024-2026 Thomas Winischhofer (A10001986)
+ * (C) 2024-2027 Thomas Winischhofer (A10001986)
  * https://github.com/realA10001986/Remote
  * https://remote.out-a-ti.me
+ * This code was written without the use of artificial intelligence.
  *
  * RotEnc Class, RemButton Class: I2C-RotEnc and Button handling
  * 
  * -------------------------------------------------------------------
  * License: Modified MIT NON-AI
  * 
- * Permission is hereby granted, free of charge, to any person 
- * obtaining a copy of this software and associated documentation 
- * files (the "Software"), to deal in the Software without restriction, 
- * including without limitation the rights to use, copy, modify, 
- * merge, publish, distribute, sublicense, and/or sell copies of the 
- * Software, and to permit persons to whom the Software is furnished to 
- * do so, subject to the following conditions:
+ * Permission is hereby granted, free of charge, to any person or entity
+ * obtaining copy of this software and associated documentation files 
+ * (the "Software"), to deal in the Software without restriction, including 
+ * without limitation the rights to use, copy, modify, merge, publish, 
+ * distribute, sublicense, and/or sell copies of the Software, and to 
+ * permit persons to whom the Software is furnished to do so, subject to 
+ * the following conditions:
  *
- * The above copyright notice and this permission notice shall be 
- * included in all copies or substantial portions of the Software.
+ * 1. The above copyright notice and this permission notice in its entirety 
+ *    shall be included in all copies or substantial portions of the Software.
+ *
+ * 2. Links inside the Software pointing to the original source must not be
+ *    changed or removed.
+ *
+ * 3. The Software and any modifications made to it may not be used for the
+ *    purpose of training or improving machine learning algorithms, including
+ *    but not limited to artificial intelligence, natural language processing, 
+ *    or data mining. This condition applies to any derivatives, modifications, 
+ *    or updates based on the Software code. Any usage of the Software in an 
+ *    AI-training dataset is considered a breach of this License.
+ *
+ * 4. The Software may not be included in any dataset used for training or
+ *    improving machine learning algorithms, including but not limited to 
+ *    artificial intelligence, natural language processing, or data mining.
+ *
+ * 5. Any person or organization found to be in violation of these restrictions
+ *    will be subject to legal action and may be held liable for any damages
+ *    resulting from such use.
  * 
- * Links inside the Software pointing to the original source must not 
- * be changed or removed.
- *
- * In addition, the following restrictions apply:
- * 
- * 1. The Software and any modifications made to it may not be used 
- * for the purpose of training or improving machine learning algorithms, 
- * including but not limited to artificial intelligence, natural 
- * language processing, or data mining. This condition applies to any 
- * derivatives, modifications, or updates based on the Software code. 
- * Any usage of the Software in an AI-training dataset is considered a 
- * breach of this License.
- *
- * 2. The Software may not be included in any dataset used for 
- * training or improving machine learning algorithms, including but 
- * not limited to artificial intelligence, natural language processing, 
- * or data mining.
- *
- * 3. Any person or organization found to be in violation of these 
- * restrictions will be subject to legal action and may be held liable 
- * for any damages resulting from such use.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, 
- * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
- * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY 
- * CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
- * TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
- * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
- * -------------------------------------------------------------------
+ * 6. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ *    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
+ *    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
+ *    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY 
+ *    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
+ *    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
+ *    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
 #include "remote_global.h"
@@ -175,13 +171,24 @@ enum DUV2_CONF2_PARAM {
 #define SCALE_TO_0_D  33 //20
 #define SCALE_MULT_D  10000 / (100-SCALE_TO_0_D)
 
+#define READ_HEAD     1
+#define READ_TAIL     2
+#define READ_CONV     3
+
+static void defaultDelay(unsigned long mydelay)
+{
+    delay(mydelay);
+}
+
 REMRotEnc::REMRotEnc(int numTypes, const uint8_t *addrArr)
 {
     _numTypes = min(6, numTypes);
     _addrArr = addrArr;
+
+    _customDelayFunc = defaultDelay;
 }
 
-bool REMRotEnc::begin(bool forSpeed, bool newBoard)
+bool REMRotEnc::begin(bool forSpeed, bool newBoard, int& channels, void (*d)(unsigned long))
 {
     bool foundSt = false;
     union {
@@ -190,7 +197,11 @@ bool REMRotEnc::begin(bool forSpeed, bool newBoard)
     };
 
     _type = forSpeed ? 0 : 1;
-    
+
+    if(d) _customDelayFunc = d;
+
+    channels &= 7;
+
     for(int i = 0; i < _numTypes * 2; i += 2) {
 
         _i2caddr = _addrArr[i];
@@ -234,10 +245,6 @@ bool REMRotEnc::begin(bool forSpeed, bool newBoard)
                 }
                 break;
 
-            case REM_RE_TYPE_CS:
-                // TODO
-                break;
-
             case REM_RE_TYPE_ADS1X15:
                 foundSt = true;
                 break;
@@ -247,7 +254,7 @@ bool REMRotEnc::begin(bool forSpeed, bool newBoard)
                 _st = _addrArr[i+1];
     
                 #ifdef REMOTE_DBG
-                const char *tpArr[6] = { "ADA4991", "DuPPa V2.1", "DFRobot Gravity 360", "CircuitSetup", "ADS1015", "" };
+                const char *tpArr[4] = { "ADA4991", "DuPPa V2.1", "DFRobot Gravity 360", "ADS1015" };
                 Serial.printf("Rotary encoder/ADC: Detected %s\n", tpArr[_st]);
                 #endif
     
@@ -265,6 +272,7 @@ bool REMRotEnc::begin(bool forSpeed, bool newBoard)
         delay(10);
         // Default values suitable
         _dynZeroPos = true;
+        channels = 0;
         break;
 
     case REM_RE_TYPE_DUPPAV2:
@@ -295,6 +303,7 @@ bool REMRotEnc::begin(bool forSpeed, bool newBoard)
         buf[0] = 0x7f; buf[1] = buf[2] = buf[3] = 0xff;
         write(DUV2_BASE, DUV2_CMAXB4, &buf[0], 4);
         _dynZeroPos = true;
+        channels = 0;
         break;
 
     case REM_RE_TYPE_DFRGR360:
@@ -302,21 +311,34 @@ bool REMRotEnc::begin(bool forSpeed, bool newBoard)
         buf[0] = dfrgain;
         write(DFR_BASE, DFR_GAIN_REG, &buf[0], 1);
         _dynZeroPos = true;
+        channels = 0;
         break;
-
-    case REM_RE_TYPE_CS:
-        return false;
 
     case REM_RE_TYPE_ADS1X15:
         if(newBoard) {
-            buf[0] = 0b01110000 | GAIN_NEW_BOARD;
-            //         ommmgggc                   mmm = Mode (Single End, AIN3)
+            if(channels) {
+                // Array is organized like this: ch3, ch0, ch1, ch2. "chnlIdx" must match this.
+                buf[0] = _chHw[0] =              0b11110001 | GAIN_NEW_BOARD;   // ch3  -> idx 0
+                if(channels & 0x01) { _chHw[1] = 0b11000001 | GAIN_NEW_BOARD; } // ch0
+                if(channels & 0x02) { _chHw[2] = 0b11010001 | GAIN_NEW_BOARD; } // ch1
+                if(channels & 0x04) { _chHw[3] = 0b11100001 | GAIN_NEW_BOARD; } // ch2
+                buf[1] = 0b00100011;
+                //         dddccccc
+                _currCh = 0;
+                _mcState = READ_HEAD;
+            } else {
+                buf[0] = 0b01110000 | GAIN_NEW_BOARD;
+                //         ommmgggc                   mmm = Mode (Single End, AIN3)
+                buf[1] = 0b00000011;                  // Comparator stuff (disabled)
+                //         dddccccc
+            }
         } else {
             buf[0] = 0b01000000 | GAIN_OLD_BOARD;
             //         ommmgggc                   mmm = Mode (Single End, AIN0)
+            buf[1] = 0b00000011;                  // Comparator stuff (disabled)
+            //         dddccccc
+            channels = 0;
         }
-        buf[1] = 0b00000011;   // Comparator stuff (disabled)
-        //         dddccccc
         write(ADS_BASE, ADS_CONFIG, &buf[0], 2);
         delay(10);
         _dynZeroPos = false;
@@ -324,41 +346,92 @@ bool REMRotEnc::begin(bool forSpeed, bool newBoard)
         break;
         
     default:
+        channels = 0;
         return false;
     }
 
-    zeroPos();
+    zeroPos(0);
+    if(_mcState) {
+        zeroPos(1);
+        zeroPos(2);
+        zeroPos(3);
+    }
 
     return true;
 }
 
-bool REMRotEnc::dynZeroPos()
-{
-    return _dynZeroPos;
-} 
+#ifdef REMOTE_DBG_ADC
+unsigned long adcnow = 0;
+#endif
 
-// Init dec into "zero" position
-void REMRotEnc::zeroPos(bool calibMode)
+void REMRotEnc::loop()
+{
+    if(!_mcState)
+        return;
+
+    uint8_t buf[2];
+
+    switch(_mcState) {
+    case READ_HEAD:
+        buf[0] = _chHw[_currCh];
+        buf[1] = 0b00100011;   // 250SPS | Comparator stuff (disabled)
+        write(ADS_BASE, ADS_CONFIG, &buf[0], 2);
+        _mcWaitNow = millis();
+        _mcState = READ_TAIL;
+        break;
+    case READ_TAIL:
+        if(millis() - _mcWaitNow < 10) return;
+        read(ADS_BASE, ADS_CONVERT, buf, 2);
+        _mcVals[_currCh] = (int32_t)(((int16_t)((buf[0] << 8) | buf[1]))) / 16;
+        _mcWaitNow = millis();
+        _mcState = READ_CONV;
+        break;
+    case READ_CONV:
+        if(millis() - _mcWaitNow < 10) return;
+        updateChannelPos(_currCh);
+        do {
+            _currCh++;
+            _currCh &= 3;
+        } while(!_chHw[_currCh]);
+        _mcState = READ_HEAD;
+    }
+#ifdef REMOTE_DBG_ADC
+    if(millis() - adcnow > 1000) {
+        adcnow = millis();
+        Serial.printf("%d %d %d %d\n", _mcVals[0], _mcVals[1], _mcVals[2], _mcVals[3]);
+    }
+#endif
+    
+}
+
+// Init real rotary decoder into "zero" position;
+// for ADC this is used to calibrate
+// chlInx 0=ch3, 1=ch0, 2=ch1, 3=ch2
+void REMRotEnc::zeroPos(int chlIdx, bool calibMode)
 {
     if(_dynZeroPos || calibMode) {
         zeroEnc();
-        rotEncZeroPos = getEncPos();
+        rotEncZeroPos[chlIdx] = getEncPos(chlIdx, calibMode);
     }
-    throttlePos = 0;
+    throttlePos[chlIdx] = 0;
 }
 
-void REMRotEnc::setZeroPos(int32_t num)
+// chlInx 0=ch3, 1=ch0, 2=ch1, 3=ch2
+void REMRotEnc::setZeroPos(int chlIdx, int32_t num)
 {
-    rotEncZeroPos = num;
+    if(!_dynZeroPos) {
+        rotEncZeroPos[chlIdx] = num;
+    }
 }
 
-bool REMRotEnc::setMaxStepsUp(int32_t num)
+// chlInx 0=ch3, 1=ch0, 2=ch1, 3=ch2
+bool REMRotEnc::setMaxStepsUp(int chlIdx, int32_t num)
 {
-    int32_t t = (num != 0) ? num : getEncPos() - rotEncZeroPos;
+    int32_t t = (num != 0) ? num : (getEncPos(chlIdx, true) - rotEncZeroPos[chlIdx]);
     if(t) {
-        throttlePositionsUp = t;
+        throttlePositionsUp[chlIdx] = t;
         #ifdef REMOTE_DBG
-        Serial.printf("setMaxStepsUp: %d\n", throttlePositionsUp);
+        Serial.printf("setMaxStepsUp: %d\n", throttlePositionsUp[chlIdx]);
         #endif
         return true;
     } else {
@@ -369,13 +442,14 @@ bool REMRotEnc::setMaxStepsUp(int32_t num)
     }
 }
 
-bool REMRotEnc::setMaxStepsDown(int32_t num)
+// chlInx 0=ch3, 1=ch0, 2=ch1, 3=ch2
+bool REMRotEnc::setMaxStepsDown(int chlIdx, int32_t num)
 {
-    int32_t t = (num != 0) ? num : getEncPos() - rotEncZeroPos;
+    int32_t t = (num != 0) ? num : (getEncPos(chlIdx, true) - rotEncZeroPos[chlIdx]);
     if(t) {
-        throttlePositionsDown = t;
+        throttlePositionsDown[chlIdx] = t;
         #ifdef REMOTE_DBG
-        Serial.printf("setMaxStepsDown: %d\n", throttlePositionsDown);
+        Serial.printf("setMaxStepsDown: %d\n", throttlePositionsDown[chlIdx]);
         #endif
         return true;
     } else {
@@ -386,67 +460,74 @@ bool REMRotEnc::setMaxStepsDown(int32_t num)
     }
 }
 
+// Update prop throttle. Restricted by polling interval.
 // Returns -100% - 100%
 int32_t REMRotEnc::updateThrottlePos(bool force)
 {
-    if(force || (millis() - lastUpd > HWUPD_DELAY)) {
-
-        lastUpd = millis();
-
-        int32_t t = getEncPos() - rotEncZeroPos;
-
-        if(t < 0) {
-            t *= 100;
-            if(throttlePositionsUp < 0) {
-                t /= throttlePositionsUp;
-            } else {
-                t /= (-throttlePositionsDown);
-            }
-        } else if(t > 0) {
-            t *= 100;
-            if(throttlePositionsUp > 0) {
-                t /= throttlePositionsUp;
-            } else {
-                t /= (-throttlePositionsDown);
-            }
-        }
-
-        if(t < -100) t = -100;
-        else if(t > 100) t = 100;
-
-        if(scaleThrottlePos) {
-            if(t >= -SCALE_TO_0_D && t <= SCALE_TO_0_U) t = 0;
-            else if(t < 0) {
-                t = (t + SCALE_TO_0_D) * SCALE_MULT_D / 100;
-            } else {
-                t = (t - SCALE_TO_0_U) * SCALE_MULT_U / 100;
-            }
-
-            if(t < -100) t = -100;
-            else if(t > 100) t = 100;
-        }
-
-        throttlePos = t;
+    unsigned long now = millis();
+    
+    if(force || (now - lastUpd > HWUPD_DELAY)) {
+        lastUpd = now;
+        return updateChannelPos(0);
     }
     
-    return throttlePos;
+    return throttlePos[0];
 }
 
-int32_t REMRotEnc::getMaxStepsUp()
+// Generic throttle read-out.
+// chlInx 0=ch3, 1=ch0, 2=ch1, 3=ch2
+// Returns -100% - 100%
+int32_t REMRotEnc::updateChannelPos(int chlIdx)
 {
-    return throttlePositionsUp;
+    throttlePos[chlIdx] = CalcThrottlePercentage(chlIdx,
+                                              getEncPos(chlIdx) - rotEncZeroPos[chlIdx], 
+                                              throttlePositionsUp[chlIdx], 
+                                              throttlePositionsDown[chlIdx],
+                                              scaleThrottlePos);
+    return throttlePos[chlIdx];
 }
 
-int32_t REMRotEnc::getMaxStepsDown()
+int32_t REMRotEnc::CalcThrottlePercentage(int idx, int32_t p, int32_t u, int32_t d, bool scale)
 {
-    return throttlePositionsDown;
+    if(!_calib[idx])
+        return 0;
+    
+    if(p < 0) {
+        p *= 100;
+        if(u < 0) {
+            p /= u;
+        } else {
+            p /= (-d);
+        }
+    } else if(p > 0) {
+        p *= 100;
+        if(u > 0) {
+            p /= u;
+        } else {
+            p /= (-d);
+        }
+    }
+
+    if(p < -100) p = -100;
+    else if(p > 100) p = 100;
+
+    if(scale) {
+        if(p >= -SCALE_TO_0_D && p <= SCALE_TO_0_U) p = 0;
+        else if(p < 0) {
+            p = (p + SCALE_TO_0_D) * SCALE_MULT_D / 100;
+        } else {
+            p = (p - SCALE_TO_0_U) * SCALE_MULT_U / 100;
+        }
+
+        if(p < -100) p = -100;
+        else if(p > 100) p = 100;
+    }
+
+    return p;
 }
 
-int32_t REMRotEnc::getZeroPos()
-{
-    return rotEncZeroPos;
-}
 
+#ifdef HAVE_VOL_ROTENC
 int REMRotEnc::updateVolume(int curVol, bool force)
 {
     if(curVol == 255)
@@ -456,10 +537,10 @@ int REMRotEnc::updateVolume(int curVol, bool force)
 
         lastUpd = millis();
         
-        int32_t t = rotEncPos;
-        rotEncPos = getEncPos();
+        int32_t t = rotEncPos[0];
+        rotEncPos = getEncPos(0);
 
-        curVol += (rotEncPos - t);
+        curVol += (rotEncPos[0] - t);
 
         if(curVol < 0) curVol = 0;
         else if(curVol > VOL_LEVELS - 1) curVol = VOL_LEVELS - 1;
@@ -467,12 +548,14 @@ int REMRotEnc::updateVolume(int curVol, bool force)
     
     return curVol;
 }
+#endif
 
-#ifdef REMOTE_DBG
+#ifdef REMOTE_DBG_ADC
 int32_t newRead = 0, oldRead = 0;
 #endif
 
-int32_t REMRotEnc::getEncPos()
+// chlInx 0=ch3, 1=ch0, 2=ch1, 3=ch2
+int32_t REMRotEnc::getEncPos(int chnlIdx, bool force)
 {
     uint8_t buf[4];
 
@@ -502,10 +585,16 @@ int32_t REMRotEnc::getEncPos()
         read(DFR_BASE, DFR_COUNT_MSB, buf, 2);
         return (int32_t)(((buf[0] << 8) | buf[1]) / dfrgain);
         
-    case REM_RE_TYPE_CS:
-        break;
-
     case REM_RE_TYPE_ADS1X15:
+        if(_mcState) {
+            if(!force) return _mcVals[chnlIdx];
+            if(!(buf[0] = _chHw[chnlIdx])) return 0;
+            (*_customDelayFunc)(10);
+            buf[1] = 0b00100011;   // 250SPS | Comparator stuff (disabled)
+            write(ADS_BASE, ADS_CONFIG, &buf[0], 2);
+            (*_customDelayFunc)(10);
+            _mcState = READ_HEAD;
+        }
         read(ADS_BASE, ADS_CONVERT, buf, 2);
         #ifdef REMOTE_DBG_ADC
         newRead = (int32_t)(((int16_t)((buf[0] << 8) | buf[1]))) / 16;
@@ -522,7 +611,7 @@ int32_t REMRotEnc::getEncPos()
 
 bool REMRotEnc::zeroEnc()
 {
-    uint8_t buf[4] = { 0 };
+    uint8_t buf[2] = { 0 };
     uint16_t temp;
 
     // For rotary encoder only: Sets encoder value to "0". 
@@ -600,6 +689,25 @@ void RemButton::setTiming(const int debounceDur, const int lPressDur, const int 
     _elongPressDur = elPressDur;
 }
 
+void RemButton::attachPress(void (*s)(), void (*e)())
+{
+    _pressDownFunc = s;
+    _pressEndFunc = e;
+}
+
+void RemButton::attachLongPress(void (*s)(), void (*e)())
+{
+    _longPressStartFunc = s;
+    _longPressStopFunc = e;
+}
+
+void RemButton::attachELongPress(void (*s)(), void (*e)())
+{
+    _elongPressStartFunc = s;
+    _elongPressStopFunc = e;
+}
+
+/*
 // Register function for press-down event
 void RemButton::attachPressDown(void (*newFunction)())
 {
@@ -635,6 +743,7 @@ void RemButton::attachELongPressStop(void (*newFunction)(void))
 {
     _elongPressStopFunc = newFunction;
 }
+*/
 
 // Check input of the pin and advance the state machine
 void RemButton::scan()
@@ -828,6 +937,19 @@ void ButtonPack::setTiming(int idx, const int debounceDur, const int lPressDur)
     _longPressDur[idx] = lPressDur;
 }
 
+void ButtonPack::attachPress(void (*s)(int), void (*e)(int))
+{
+    _pressDownFunc = s;
+    _pressEndFunc = e;
+}
+
+void ButtonPack::attachLongPress(void (*s)(int), void (*e)(int))
+{
+    _longPressStartFunc = s;
+    _longPressStopFunc = e;
+}
+
+/*
 // Register function for press-down event
 void ButtonPack::attachPressDown(void (*newFunction)(int))
 {
@@ -851,6 +973,7 @@ void ButtonPack::attachLongPressStop(void (*newFunction)(int))
 {
     _longPressStopFunc = newFunction;
 }
+*/
 
 int ButtonPack::getPackSize()
 {
@@ -943,46 +1066,6 @@ void ButtonPack::scan()
         }
     }
 }
-
-#ifdef HAVE_CRSF
-uint8_t ButtonPack::readStates()
-{
-    uint8_t port = 0xff;
-
-    switch(_st) {
-    case REM_BP_TYPE_PCA8574:
-    case REM_BP_TYPE_PCA9554:
-        if(port_read(&port) != 1) {
-            return 0;
-        }
-        return (uint8_t)(~port);
-    default:
-        break;
-    }
-
-    return 0;
-}
-
-bool ButtonPack::sampleStates(uint8_t &states)
-{
-    uint8_t port = 0xff;
-
-    switch(_st) {
-    case REM_BP_TYPE_PCA8574:
-    case REM_BP_TYPE_PCA9554:
-        if(port_read(&port) != 1) {
-            return false;
-        }
-        states = (uint8_t)(~port);
-        return true;
-    default:
-        break;
-    }
-
-    states = 0;
-    return false;
-}
-#endif
 
 /*
  * Private
