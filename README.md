@@ -32,7 +32,7 @@ Firmware features:
 - Movie-accurate sound effects
 - Eight optional [Futaba Switches](#futaba-switches) for playback of user-provided sound effects and/or sending user-configurable [Home Assistant/MQTT](#home-assistant--mqtt) messages
 - [Music player](#the-music-player): Play mp3 files located on an SD card, controlled by the _O.O_/_RESET_ buttons or [Time Circuits Display](https://circuitsetup.us/product/complete-time-circuits-display-kit/) keypad via BTTFN
-- Advanced network-accessible [Web Portal](#the-web-portal) for <!--remote control and-->setup (http://dtmremote.local)
+- Advanced network-accessible [Web Portal](#the-web-portal) for remote control and setup (http://dtmremote.local)
 - [Home Assistant](#home-assistant--mqtt) (MQTT) support
 - Smart battery monitoring for certain LiPo batteries (requires Control Board 1.6M or >= 1.7)
 - Built-in OTA installer for firmware updates and custom audio files
@@ -44,8 +44,6 @@ For information on updating the firmware of your Remote, see [here](#firmware-in
 
 #### What's new in version 2.01?
 
-Version 2.01 will be released in the first week of January 2027.
-<!--
 - A new feature of the Web Portal named "[Dash Board](#the-dash-board)" for remote controlling the Remote is introduced.
 - Support for TCD "Dialogs" was added.
 - The [calibration procedure](#calibration) was simplified
@@ -54,8 +52,7 @@ Version 2.01 will be released in the first week of January 2027.
 - A precedure to reset settings to [factory defaults](#factory-reset) was added.
 - Future firmware updates can be done through SD card, without WiFi.
 - Sound-pack uploads are done through the _top_ file selector on the "Update & Upload" page, and no longer through the bottom one. The bottom one is for custom mp3 file upload only.
-- **Future firmware updates may only consist of one single file instead of "main firmware" plus "sound-pack". Firmware updates will require an SD card. In order to update to versions beyond 2.01, version 2.01 must be installed first.**
--->
+- **Future firmware updates will only consist of one single file instead of "main firmware" plus "sound-pack". Firmware updates will require an SD card. In order to update to versions beyond 2.01, version 2.01 must be installed first.**
 
 ## Initial Setup
 
@@ -69,13 +66,11 @@ The second step is to establish access to the Remote's configuration website ("W
 - Connect your computer or handheld device to the WiFi network "REM-AP".
 - Navigate your browser to http://dtmremote.local or http://192.168.4.1 to enter the Web Portal.
 
-<!--
 #### Firmware Update
 
 If your factory-fresh Remote came without an SD card, the next step is to update the Remote's firmware. This step is required because the firmware contains audio data that does not fit entirely into the Remote's built-in flash memory and needs to be installed on the SD card.
 
 The firmware update process is straight forward and only consists of uploading a file through the Web Portal. Please see [here](#firmware-installation--firmware-update) for instructions.
--->
 
 ### Connecting to a WiFi network
 
@@ -116,7 +111,7 @@ Click on "WiFi Configuration" and either select a network from the top of the pa
 >- press the _Calibration_ button and keep it pressed,
 >- power-up the device,
 >- wait until the displays shows an animation,
->- press button _O.O_ twice within 10 seconds<!--the display will show "RST" after the second press-->,
+>- press button _O.O_ twice within 10 seconds (the display will show "RST" after the second press),
 >- wait until the display shows "RST",
 >- then release the _Calibration_ button.
 >
@@ -140,7 +135,7 @@ After completing WiFi setup, your Remote is ready for use; you can also continue
 
 ## The Web Portal
 
-The "Web Portal" is the Remote's configuration web site. <!-- It features a Dash Board for remote control and provides pages to configure your Remote. -->
+The "Web Portal" is the Remote's website. It features a Dash Board for remote control and provides pages to configure your Remote.
 
 | ![The Web Portal](img/cpm.png) |
 |:--:| 
@@ -215,22 +210,13 @@ _Stop_ must be a maintained contact.
 
 (* Board version 1.6M or >= 1.7 required; LiPo battery must be properly connected to battery monitor input; battery charge percentage and time-to-empty shown alternately)
 
-<!--
 The throttle of the Remote needs calibration:
 
 - Put the _ON/OFF_ switch in "OFF" position.
-- Hold the _Calibration_ button for >= 2 seconds until a double-beep is emitted. Release _Calibration_ button. The display will briefly show "CAL", and then the position of the lever to calibrate.
+- Hold the _Calibration_ button for >= 2 seconds until a double-beep is emitted. Release the _Calibration_ button. The display will briefly show "CAL", and then the position of the lever to calibrate.
 - Put the throttle lever in neutral (center) position, press _Calibration_.
 - Push the throttle to the up-most position, press _Calibration_.
 - Pull the throttle lever to the bottom-most position, press _Calibration_.
--->
-
-The throttle of the Remote needs calibration:
-
-- Put the _ON/OFF_ switch in "OFF" position.
-- Put the throttle lever in neutral (center) position, press the _Calibration_ button. The display will briefly show "CAL" to show acceptance.
-- Hold the _Calibration_ button for >= 2 seconds until a double-beep is emitted, then release the button. Shortly after, "UP" will be displayed. Now push the throttle to the up-most position and press the _Calibration_ button. "DN" will be displayed.
-- Pull the throttle lever to the bottom-most position and press the _Calibration_ button. The display will clear, calibration is finished.
 
 If you change power-source (ie a new battery or power via USB to the ESP32), re-calibration is required.
  
@@ -352,7 +338,6 @@ The "low battery" warning is given as follows:
 - If the Futaba's original power LED is connected and enabled, it blinks.
 - If the power LED is disabled, depending on fake power, either "BAT" is displayed periodically or the display blinks periodically.
 
-<!--
 ## The Dash Board
 
 The Dash Board is a page on the Web Portal that allows controlling some of the Remote's features, such as switching various display options and selecting modes of operations, controlling the music player, and more.
@@ -364,7 +349,6 @@ The Dash Board is a page on the Web Portal that allows controlling some of the R
 Remarks:
 - A red "X" after clicking a button means a feature is unavailable at the time or the action failed.
 - If you see a padlock and a "reload" symbol, the Dash Board is locked and you need to reload the page in order to unlock it. 
--->
 
 ## Connecting a Time Circuits Display
 
@@ -524,12 +508,10 @@ Afterwards, the Remote and the TCD can communicate wirelessly and
      <td align="left">Toggle <a href="#controlling-tcd-fake-power">Fake-Power control</a></td>
      <td align="left"><code>7096</code></td>
     </tr>
-  <!--
    <tr>
      <td align="left">Select volume for Dialogs</td>
      <td align="left"><code>7800</code> - <code>7820</code>&#9166;</td>
     </tr>
-  -->
     <tr>
      <td align="left">Disable <a href="#car-setup">Car mode</a><sup>2</sup></td>
      <td align="left"><code>7990</code></td>
@@ -702,14 +684,12 @@ To update the main firmware of your Remote,
 - select the downloaded main firmware file in the _top_ file selector, and
 - click on *Update*.
 
-<!--
 <details>
 <summary>Firmware update without WiFi</summary>
 You can also update the firmware of your Remote without using WiFi, by means of an SD card. <i>Your Remote must be running firmware 2.01 or later for this procedure.</i><br>
 - Copy the firmware file to the SD card and rename it to <b>remfw.bin</b>,<br>
 - put the card in the slot and power up.<br>
 </details>
--->
 
 <details>
 <summary>Installing on a fresh ESP32...</summary>
@@ -723,26 +703,23 @@ After updating the main firmware, the sound-pack needs to be installed.
 _Installing the sound-pack requires an [SD card](#initial-setup)._
 
 To update the sound-pack of your Remote, 
-- (if the sound-pack is a zip file, extract it. It contains one file named REMA.bin) <!-- delete -->
 - enter the [Web Portal](#the-web-portal),
 - click on "Update & Upload",
-- select the REMA.bin <!-- REMA-RMxx.bin --> file in the _bottom_ <!-- top -->file selector, and
-- click on *Upload*. <!-- Update -->
+- select the REMA-RMxx.bin file in the _top_ file selector, and
+- click on *Update*.
 
 <details>
 <summary>Alternative way</summary>
 <br>
 Alternatively, you can install the sound-pack the following way:
 <ul>
-<li>Using a computer, copy "REMA.bin" to the root directory of a FAT32 formatted SD card;</li>
-<!--<li>Using a computer, copy "REMA-RMxx.bin" to a FAT32 formatted SD card and rename it to "REMA.bin"</li> -->
+<li>Using a computer, copy "REMA-RMxx.bin" to a FAT32 formatted SD card and rename it to "REMA.bin"</li>
 <li>power down the Remote,</li>
 <li>insert this SD card into the slot and</li>
 <li>power up the Remote; the sound-pack will be installed automatically.</li>
 </ul>
 </details>
 
-<!--
 ## Factory Reset
 
 To reset your Remote to factory default settings, 
@@ -759,19 +736,15 @@ This clears all settings to their defaults except
 
 Since any configured WiFi connection is deleted as well, the Remote will reboot in AP-Mode.
 
--->
-
-
 ---
 
 ## Appendix A: The Web Portal
 
 ### Main page
-<!--
+
 ##### &#9193; Dash Board
 
 This enters the [Dash Board](#the-dash-board).
--->
 
 ##### &#9193; WiFi Configuration
 
@@ -785,10 +758,6 @@ This leads to the [Settings page](#settings).
 
 This leads to the [HomeAssistant/MQTT Settings page](#hamqtt-settings).
 
-<!--##### &#9193; ELRS/CRSF Settings
-
-This leads to the [ELRS/CRSF Settings page](#elrscrsf-settings).
--->
 ##### &#9193; Update & Upload
 
 This leads to the firmware update and audio upload page.
@@ -861,7 +830,7 @@ If you forget this password and are thereby locked out of your Remote,
 - press the _Calibration_ button and keep it pressed,
 - power-up the device,
 - wait until the display shows an animation,
-- press button _O.O_ twice within 10 seconds<!-- (the display will show "RST" after the second press) -->,
+- press button _O.O_ twice within 10 seconds (the display will show "RST" after the second press),
 - wait until the display shows "RST",
 - then release the _Calibration_ button.
 
@@ -1070,7 +1039,6 @@ The MQTT topic for on/off messages sent upon flipping a [Futaba Switch](#futaba-
 
 The MQTT message to publish to the switch's topic when a switch is put into "on" or "off" position (or, in case of a button: is pressed/released). If a field is empty, nothing is published/sent.
 
-<!--
 #### Events only published in stand-alone mode
 
 ##### &#9193; Topic for time travel events
@@ -1084,11 +1052,10 @@ This defines the MQTT _message_ to send on time travel start.
 ##### &#9193; Message for re-entry
 
 This defines the MQTT _message_ to send on re-entry, ie the end of a time travel sequence.
--->
 
 ---
 
-<!--
+<!-- (for 2.02)
 ## Appendix B: Firmware Updates for Old Versions
 
 Prior to version 2.01, the firmware consisted of two parts: The main firmware and a sound-pack.
