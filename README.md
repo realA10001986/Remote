@@ -53,6 +53,7 @@ For information on updating the firmware of your Remote, see [here](#firmware-in
 - Future firmware updates can be done through SD card, without WiFi.
 - Sound-pack uploads are done through the _top_ file selector on the "Update & Upload" page, and no longer through the bottom one. The bottom one is for custom mp3 file upload only.
 - **Future firmware updates will only consist of one single file instead of "main firmware" plus "sound-pack". Firmware updates will require an SD card. In order to update to versions beyond 2.01, version 2.01 must be installed first.**
+- **A [re-calibration](#calibration) is required after updating to 2.01**
 
 ## Initial Setup
 
