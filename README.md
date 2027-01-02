@@ -511,7 +511,7 @@ Afterwards, the Remote and the TCD can communicate wirelessly and
     </tr>
    <tr>
      <td align="left">Select volume for Dialogs</td>
-     <td align="left"><code>7800</code> - <code>7820</code>&#9166;</td>
+     <td align="left"><code>7800</code> - <code>7820</code></td>
     </tr>
     <tr>
      <td align="left">Disable <a href="#car-setup">Car mode</a><sup>2</sup></td>
