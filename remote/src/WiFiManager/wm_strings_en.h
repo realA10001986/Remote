@@ -7,7 +7,7 @@
  * Version 2.0.15
  * License MIT
  *
- * Adapted by Thomas Winischhofer (A10001986)
+ * Adapted/rewritten by Thomas Winischhofer (A10001986)
  */
 
 #ifndef _WM_STRINGS_EN_H_
@@ -18,11 +18,15 @@
 #define HTTP_BLUE "#4f529d"   //"#225a98"
 #define HTTP_YUPD "#ebe74c"
 #define HTTP_BUTTON_TEXT "#fff"
+#define HTTP_GREY "#e4e4e4"
+#define HTTP_DGREY "#ccc"
 #else
-#define HTTP_RED  "#f2bde1"   //"#dc3630"
+#define HTTP_RED  "#f2bde1"
 #define HTTP_BLUE "#d3ac72"
 #define HTTP_YUPD "#be5c9c"
 #define HTTP_BUTTON_TEXT "#000"
+#define HTTP_GREY "#eeeae3"
+#define HTTP_DGREY "#e1d9c2"
 #endif
 
 #define HTTP_HEAD_TITLE_START 203
@@ -57,14 +61,26 @@ static const char HTTP_SCRIPT_UPL[] PROGMEM =
     "function uplsub(e1,e2){dbpw(e1);aa=ge(e2);if(aa){hi(aa)}}"
     "function uplchg(e1,e2){ge(e2).style.display=e1.value==''?'none':'initial'}";
 
+#ifdef WM_DASH
+static const char HTTP_SCRIPT_DASH[] PROGMEM =
+    "function sx(x,y){xr=new XMLHttpRequest();xr.open('POST','http://%d.%d.%d.%d/dc',true);"
+    "xr.setRequestHeader('Content-Type','application/x-www-form-urlencoded');"
+    "xr.onload=function(){"
+    "if((xrr=(xr.status!=200))||xr.response!='OK'){"
+    "if(de=ge('dhe')){de.innerHTML=xrr?'&#9888;':xr.response;de.classList.add('dhes');"
+    "de.getAnimations().forEach((an)=>{an.cancel();an.play()})"
+    "}}};xr.send('c='+x+'&h='+y)}";
+#endif
+
 static const char HTTP_STYLE[]      PROGMEM =
     "</script><style>"
     ".c,body,button{text-align:center;font-family:-apple-system,system-ui,'Segoe UI',Roboto,'Helvetica Neue',Verdana,Helvetica}"
     "body{background:#f4f4f4}"
     "div,input,select{padding:5px;font-size:1em;margin:5px 0;box-sizing:border-box}"
     "input,button,select,.msg{border-radius:.3rem;width:100%}"
-    "input[type=checkbox],input[type=radio]{display:inline-block;margin-top:10px;margin-right:5px;width:auto;}"
+    "input[type=checkbox],input[type=radio]{display:inline-block;margin-top:10px;margin-right:5px;width:13px}"
     "button,input[type='button'],input[type='submit']{cursor:pointer;border:0;background:" HTTP_BLUE ";color:" HTTP_BUTTON_TEXT ";line-height:2.4rem;font-size:1.2rem;width:100%}"
+    "select{appearance:base-select}"
     "#wrap{text-align:left;display:inline-block;min-width:260px;max-width:500px}"
     ".h{display:none}"
     // links
@@ -78,7 +94,7 @@ static const char HTTP_STYLE[]      PROGMEM =
     // buttons
     "button{transition:opacity 0s 250ms;margin-top:10px;margin-bottom:10px;font-variant-caps:small-caps;border-bottom:0.2em solid " HTTP_BLUE "}"
     "button.D{background-color:" HTTP_RED ";border-color:" HTTP_RED "}"
-    "button:active{opacity:50% !important;transition-delay:0s;cursor:wait}"
+    "button:enabled:active{opacity:50% !important;transition-delay:0s;cursor:wait}"
     ":disabled{opacity:0.5}"
     "@media screen and (any-pointer:coarse){abbr{display:none}}"
     "@keyframes spnr{0%,100%{animation-timing-function:cubic-bezier(0.25,0,1,0.75)}0%{transform:rotateY(0deg)}50%{transform:rotateY(1800deg);animation-timing-function:cubic-bezier(0,0.25,0.75,1)}100%{transform:rotateY(3600deg)}}"
@@ -94,17 +110,30 @@ static const char HTTP_STYLE_C80 [] PROGMEM =
     #if defined(WM_PARAM2) && defined(WM_DYNPARM3)
     "button.x::first-letter{color:#ebe74c}"
     #endif
+    #ifdef WM_DASH
+    "button.d{background-color:#6e4684;border-color:#6e4684;color:#fff;}"
+    "button.d::first-letter{background-color:#be5c9c;font-weight:bold;padding:3px 1px 3px 15px;border-radius:20px;color:#ebe74c}"
+    "span.d{font-size:1.5em;vertical-align:bottom;}"
+    #endif
     "hr.z{background-image:linear-gradient(40deg,rgba(13,13,13,0),rgba(13,13,13,0)33.33%,#0d0d0d 33.33%,#0d0d0d 66.67%,rgba(13,13,13,0)66.67%,rgba(13,13,13,0)100%);background-size:8px 100%;height:10px;border:none;width:90%}";
 #else
 static const char HTTP_STYLE_C80[]  PROGMEM =
     "button.b::first-letter{font-size:180%;vertical-align:-.12em;color:#6cb4e7;text-shadow:2px 2px #000;font-style:italic;font-weight:bold;margin-right:0.09em}"
     "button.g::first-letter{color:#66ae6e;background-color:#000;font-weight:bold;padding: 0px 4px 0 4px}"
     "button.p::first-letter{font-size:200%;vertical-align:-.12em;color:#ebe74c;text-shadow:2px 2px #111;font-family:Courier}"
+    #ifdef WM_DASH
+    "button.d{background-color:#6e4684;border-color:#6e4684;color:#fff;}"
+    "button.d::first-letter{background-color:#be5c9c;font-weight:bold;padding:3px 1px 3px 15px;border-radius:20px;color:#ebe74c}"
+    "span.d{font-size:1.5em;vertical-align: bottom;}"
+    #endif
     "hr.z{background-image:linear-gradient(40deg,rgba(13,13,13,0),rgba(13,13,13,0)33.33%,#0d0d0d 33.33%,#0d0d0d 66.67%,rgba(13,13,13,0)66.67%,rgba(13,13,13,0)100%);background-size:8px 100%;height:10px;border:none;width:90%}";
 #endif
 #else
 static const char HTTP_STYLE_C80 [] PROGMEM =
-    "hr.z{background-image:linear-gradient(40deg,rgba(13,13,13,0),rgba(13,13,13,0)33.33%,#0d0d0d 33.33%,#0d0d0d 66.67%,rgba(13,13,13,0)66.67%,rgba(13,13,13,0)100%);background-size:8px 100%;height:10px;border:none;width:90%}";
+    #ifdef WM_DASH
+    "button.d{background-color:#afc6bb;border-color:#afc6bb;}"
+    #endif
+    "hr.z{background-image:linear-gradient(40deg,rgba(13,13,13,0),rgba(13,13,13,0)13.33%,#0d0d0d 13.33%,#0d0d0d 66.67%,rgba(13,13,13,0)66.67%,rgba(13,13,13,0)100%);background-size:22px 10%;height:5px;border:none;width:80%;opacity:0.3}";
 #endif
 
 static const char HTTP_STYLE_UPLN[] PROGMEM =
@@ -124,31 +153,31 @@ static const char HTTP_STYLE_STA[]  PROGMEM =
 
 static const char HTTP_STYLE_MSG[]  PROGMEM =
     ".msg.S{padding:60px 20px 20px 20px;margin:20px 0;border:1px inset #000;border-bottom:1px solid #000;border-radius:0;text-align:center;box-shadow:2px 2px 5px 4px inset rgba(0,0,0,0.1);"
-    "background: no-repeat url('data:image/png;base64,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') 5px 5px #fff"
+    "background:no-repeat url('data:image/png;base64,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') 5px 5px #fff"
     "}";
 
 // quality icons
 static const char HTTP_STYLE_QI[]   PROGMEM =
-    "button.s{width:initial;line-height:1.3em;margin:0}"
     ".q{height:16px;margin:0;padding:0 5px;text-align:right;min-width:38px;float:right}"
     ".q.q-0::after,.q.q-1::after{background-position-x:0}"
-    //".q.q-1::after{background-position-x:0}"
     ".q.q-2::after{background-position-x:-21px}"
     ".q.q-3::after{background-position-x:-42px}"
     ".q.q-4::after{background-position-x:-63px}"
     ".q.l::before{background-position-x:-84px}"
-    ".ql .q{float:left}"
     ".q::after,.q::before{content:'';width:21px;height:16px;display:inline-block;"
     "background-repeat:no-repeat;background-position:21px 0;"
     "background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMQAAAAgCAMAAAB6rSfNAAABJlBMVEUAAAAAAAAAAAAAAADHyckAAADHyckAAADHycnHyckAAADHyckAAADHycnHyckAAAAAAAAAAAAAAADHyckAAADHyckAAAAAAAAAAADHycnHyckAAADHyckAAADHycnHycnHyckAAAAAAADHyckAAAAAAAAAAAAAAADHyckAAAAAAAAAAAAAAADHycnHyckAAADHyckAAADHyckAAADHyckAAADHyckAAADHyckAAAAAAADHyckAAADHycnHycnHycnHyckAAADHycnHycnHycnHyckAAADHycnHycnHycnHycnHycnHyckAAADHycnHycnHycnHyckAAADHyckAAAAAAAAAAADHyckAAADHyckAAAAAAAAAAADHycmXmZmQkpIAAADHycms9KC6AAAAYHRSTlMA3u8J/LxKI+rfBHFFJg359Oa1sHFXOTInHdvTy5eWd1BIE4J3Uywd1rGhTT/3ko+JWDYvF+rSyq2siW1nYUAK49m3tKNoX0Y7Lyry7sysppwhDwalkoJdxnx7beK+jWod6B+WAAADSklEQVRYw9WV21raQBCANyAECFTOQSByEEREUVREEEVEOSlqFbGe2tn3f4nGsJQsSQhNP/jof7PJzn8zu7MziOKpfZr3Re02mz3qW+fOa1Rw7qY5+P6cLTHFIlPKCv4dMzJALXB/gyl2716+Lco0F/puoHCXm4/o7/i+votVWHlwLcJkhVVQYVUIodk5useanKzN28z0QZNyBs3IxviUtnzrG7HYxrrveAWP2J+vORiffCQrDFKpgZCNjG+mMlslhfGQ26u4rF6/WR9sJHDhmp/J1mGIaTsnewPmxHaRBD5mqKkAHnIcV8asURI8m5dZgCGRtNJM9EiwiXR4xRL2c/XwwRa5/vmYbyDB7KibwbpGSbEVi0XgESGPJU5lV+7qHHRlJXA2NK7+xXwM8XwoqTB/PoPEu7bZHBp9RFFlpAKskt9rLBIeNYs1rhHelR6j/TI22jySDi42s8nRZsbvZValZ8t4UxnK/FWVriEzzUxGQCRF5wAi8m0rxpeT1TpZ0ScYBwyauR5QRNKUmQDw6pllgAJdS2JU4NmKuPCju2gM13YYK7ggVX0XM2YGGVDw4ZSbVa++WU4higpAmawCHbnSGEtPYsyo2dcYYA6DJkG8MlaqNABGvr9mJ4PpkrN2XK5Oi/ORwWQT+7kxMzM6XG8qcciymwl/lowwT8iYSRDtJPkwyXs3mUzckaz3nJK5FECGzASZYamkrPe8e0AibcCUJWFSSyJO+vYEG2QoGTJz6h1+QMaXAVPnJtDBCr45UOpd8Yhb4mrIDAK4g0pzswjgNGISeMtXW5YQP3pywWrvSutTfL8RjTby8drwBYRfiKAwHbk9b6nk3UubtcwcE1IzM/WmIZNgAQqT0uBuMeHmFU3FbwKC+82xOFM/CZedav0dpAlLtXXP4aJM/SQCeIJrpEEBJqguyNRPooW/COc5Lr+lbJnKplh/9vv3ItJnYVGmfjl1d7GNtJj2BcZtpMmmG4pO0lo8AMHFmfoPu/X5Z4bVPgNoCk5LEhHMlvQCTWUS/yOzJeHYcZon95bILANFT1ViPWJ6k/1tiUyeoS6CV5V+gEgE0SyhOY1NkNhZdnMqIZDgl92czjaIZJffnIpDcK9um5ffHPMbdfGaiuWnXuoAAAAASUVORK5CYII=');"
-    "background-size:98px 16px}";
+    "background-size:98px 16px}"
+    "a{font-size:90%}";
 
 static const char HTTP_STYLE_SET[]  PROGMEM =
-    "label{display:inline-block;vertical-align:text-top;margin:0 10px 0 0;padding:0 10px 0 0;white-space:normal}"
+    "button.s{width:initial;line-height:1.3em;margin:0 5px 0 5px}"
+    "label{display:inline-block;vertical-align:text-top;margin:0 10px 0 0;padding:0 0 0 0;white-space:normal}"
     ".hl{margin:0 0 7px 0;padding:0}"
-    ".ss{background-color:#e4e4e4;border-radius:7px;margin-bottom:20px;padding:7px 10px 7px 10px;white-space:nowrap}"
+    ".ss{background-color:" HTTP_GREY ";border-radius:7px;margin-bottom:20px;padding:7px 10px 7px 10px;white-space:nowrap}"
     "label.mp0{margin:0;padding:0}"
-    ".is{margin:15px 0 0 0;padding:0}";
+    ".in{margin-left:18px}"
+    ".is{margin:15px 0 10px 0;padding:10px;background:" HTTP_DGREY ";border-radius:15px}";
 
 static const char HTTP_STYLE_UPL[]  PROGMEM =
     "input[type='file']{background:#fff;border:1px solid " HTTP_BLUE "}"
@@ -156,7 +185,26 @@ static const char HTTP_STYLE_UPL[]  PROGMEM =
     "div.bar{background:#dc3630;color:#fff}"
     "div.bap{background:#fa0}";
 
-static const char HTTP_STYLE_END [] PROGMEM = "</style>";
+#ifdef WM_DASH
+static const char HTTP_STYLE_DASH[] PROGMEM =
+    #ifndef WM_50S_STYLE
+    "button.db{width:150px;line-height:1.3em;margin:5px 10px;padding:10px 10px;border:2px solid black;background:#fff;color:#000;touch-action:manipulation;transition:none}"
+    "button.db:enabled:active{background:#000;color:#fff;opacity:1!important}"
+    ".dhl{width:320px;text-align:left;margin:10px auto 10px auto;padding:0;border-bottom:1px solid #000;font-variant:all-petite-caps}"
+    #else
+    "button.db{width:150px;line-height:1.3em;margin:5px 10px;padding:10px 10px;border:2px solid #83593f;background:#fff;color:#000;touch-action:manipulation;transition:none;font-size:1em;font-family:Courier;font-variant-caps:normal}"
+    "button.db:enabled:active{background:#000;color:#fff;opacity:1!important}"
+    ".dhl{width:320px;text-align:left;margin:10px auto 10px auto;padding:0;border-bottom:1px solid #000;font-family:Courier}"
+    #endif
+    "button.db:disabled{opacity:0.3!important;cursor:auto}"
+    "button.i{opacity:0!important}"
+    ".dbph{display:inline-block;width:150px;margin:5px 10px}"
+    "@keyframes dheFO{from{opacity:1;z-index:99;display:block}to{opacity:0;z-index:-1;display:none}}"
+    ".dhe{position:fixed;top:50%;left:50%;font-size:150px;color:#f00;transform:translate(-50%,-50%);cursor:default;display:none}"
+    ".dhes{display:block;z-index:1;animation:dheFO 0.5s ease-out 0.5s forwards}";
+#endif
+
+static const char HTTP_STYLE_END[]  PROGMEM = "</style>";
 
 static const char HTTP_HEAD_END[]   PROGMEM = "</head><body><div id='wrap'>";
 
@@ -164,51 +212,65 @@ static const char HTTP_ROOT_MAIN[]  PROGMEM = "<h1 id='h1'>{t}</h1><h3 id='h3'>{
 
 static const char * const HTTP_PORTAL_MENU[] PROGMEM =
 {
-    "<form action='/wifi' method='get' onsubmit='return sspr(\"wbut\")'><button class='b' id='wbut'>WiFi Configuration</button></form>\n",
-    "<form action='/param' method='get' onsubmit='return shsp(1)'><button class='g'>Settings</button></form>\n",
+    "<form method='get' action='/wifi' onsubmit='return sspr(\"wbut\")'><button class='b' id='wbut'>WiFi Configuration</button></form>\n",
+    "<form method='get' action='/param' onsubmit='return shsp(1)'><button class='g'>Settings</button></form>\n",
     #ifdef WM_PARAM2
-    "<form action='/param2' method='get' onsubmit='return shsp(1)'><button class='p'>" WM_PARAM2_CAPTION "</button></form>\n",
+    "<form method='get' action='/param2' onsubmit='return shsp(1)'><button class='p'>" WM_PARAM2_CAPTION "</button></form>\n",
     #else
     "",
     #endif
     #ifdef WM_PARAM3
-    "<form action='/param3' method='get' onsubmit='return shsp(1)'><button class='y'>" WM_PARAM3_CAPTION "</button></form>\n",
+    "<form method='get' action='/param3' onsubmit='return shsp(1)'><button class='y'>" WM_PARAM3_CAPTION "</button></form>\n",
     #else
     "",
     #endif
     #ifdef WM_UPLOAD
-    "<form action='/update' method='get' onsubmit='return shsp(1)'><button class='D b'>Update & Upload <span class='bf'>&#x260e;&#xfe0e;</span></button></form>\n",
+    "<form method='get' action='/update' onsubmit='return shsp(1)'><button class='D b'>Update & Upload <span class='bf'>&#x260e;&#xfe0e;</span></button></form>\n",
     #else
-    "<form action='/update' method='get' onsubmit='return shsp(1)'><button class='D b'>Update <span class='bf'>&#x260e;&#xfe0e;</span></button></form>\n",
+    "<form method='get' action='/update' onsubmit='return shsp(1)'><button class='D b'>Update <span class='bf'>&#x260e;&#xfe0e;</span></button></form>\n",
     #endif
     "<hr>",           // sep
     "<hr class='z'>", // sep fancy
     "",               // custom, if _customMenuHTML is NULL
+    #ifdef WM_DASH
+    "<form method='get' action='/dash' onsubmit='return shsp(1)'><button class='d'>Dash Board</button></form>\n",
+    #else
+    "",
+    #endif
     #if defined(WM_PARAM2) && defined(WM_DYNPARM3)
-    "<form action='/param2' method='get' onsubmit='return shsp(1)'><button class='p x'>" WM_PARAM2_CAPTION "</button></form>\n"
+    "<form method='get' action='/param2' onsubmit='return shsp(1)'><button class='p x'>" WM_PARAM2_CAPTION "</button></form>\n"
     #endif
 };
 
 static const char HTTP_DIV_END[]          PROGMEM = "</div>";
 
-static const char HTTP_FORM_START[]       PROGMEM = "<form method='POST' action='{v}'>";
+static const char HTTP_FORM_START[]       PROGMEM = "<form method='POST' action='{v}' autocomplete='off'>";
 static const char HTTP_FORM_LABEL[]       PROGMEM = "<label for='{i}'>{t}</label>";
+static const char HTTP_FORM_LABEL_IND[]   PROGMEM = "<label for='{i}' class='in'>{t}</label>";
 static const char HTTP_FORM_PARAM_HEAD[]  PROGMEM = "<hr>";
-static const char HTTP_FORM_PARAM[]       PROGMEM = "<input id='{i}' name='{n}' {l} value='{v}' {c} {f}>";
+static const char HTTP_FORM_PARAM[]       PROGMEM = "<input id='{i}' name='{i}' {l} value='{v}' {c} {f}>";
 static const char HTTP_FORM_END[]         PROGMEM = "<button type='submit'>Save</button></form>";
+static const char HTTP_PAT_IP[]           PROGMEM = "pattern='^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.?\\b){4}$'";
 
-static const char HTTP_FORM_WIFI[]        PROGMEM = "<div class='ss'><div class='hl'>WiFi connection</div><label for='s'>Network name (SSID)</label><br><input id='s' name='s' maxlength='32' autocorrect='off' autocapitalize='none' placeholder='{V}' oninput='var x=ge(\"fg\");var y=ge(\"p\");y.disabled=false;if(!this.value.length&&this.placeholder.length){if(x&&!y.value.length){x.style.display=\"\"}y.placeholder=y.getAttribute(\"data-ph\")||\"********\";}else{if(x){x.style.display=\"none\"}y.placeholder=\"\"}'><br><label for='p'>Password</label><br><input id='p' name='p' maxlength='64' type='password' placeholder='{p}' data-ph='{p}' oninput='var x=ge(\"fg\");if(x){var y=ge(\"s\");if(!y.value.length&&y.placeholder.length){if(this.value.length){x.style.display=\"none\"}else{x.style.display=\"\"}}}'><br><label><input type='checkbox' onclick='f()' style='margin:0px 5px 10px 0px'>Show password when typing</label><br><label for='s'>BSSID (Access Point MAC)<br><span>Leave this empty unless you have multiple APs with the same SSID and want to select the AP with the best signal: Click 'Scan for Networks', 'Show All' and select AP.</span></label><br><input id='b' name='b' maxlength='17' autocorrect='off' autocomplete='off' value='{h}' pattern='^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$' placeholder='XX:XX:XX:XX:XX:XX'><br>";
+static const char HTTP_FORM_WIFI_HDR[]    PROGMEM = "<div class='ss'><div class='hl'>Connect " DEVNAME " to WiFi network</div>";
+// LIST
+static const char HTTP_SCAN_COMMON[]      PROGMEM = "<div class='c'><button class='s' id='wrefr' form='scan' type='submit'>";   //  name='refresh' value='1'
+static const char HTTP_SCAN_LINK[]        PROGMEM = "Scan for Networks</button></div>";
+static const char HTTP_RESCAN_LINK[]      PROGMEM = "Re-Scan</button></div>";
+static const char HTTP_SCAN_AND_SHOWALL[] PROGMEM = "Re-Scan</button>&nbsp;<button class='s' id='sab' form='saf' type='submit'>Show all APs</button></div>";
+
+static const char HTTP_FORM_WIFI[]        PROGMEM = "<label for='s'>Network name (SSID)</label><br><input id='s' name='s' maxlength='32' autocorrect='off' autocapitalize='none' placeholder='{V}' oninput='var x=ge(\"fg\");var y=ge(\"p\");y.disabled=false;if(!this.value.length&&this.placeholder.length){if(x&&!y.value.length){x.style.display=\"\"}y.placeholder=y.getAttribute(\"data-ph\")||\"********\";}else{if(x){x.style.display=\"none\"}y.placeholder=\"\"}'><br><label for='p'>Password</label><br><input id='p' name='p' maxlength='64' type='password' placeholder='{p}' data-ph='{p}' oninput='var x=ge(\"fg\");if(x){var y=ge(\"s\");if(!y.value.length&&y.placeholder.length){if(this.value.length){x.style.display=\"none\"}else{x.style.display=\"\"}}}'><br><label><input type='checkbox' onclick='f()' style='margin:0px 5px 10px 0px'>Show password when typing</label><br><label for='s'>BSSID (Access Point MAC)<br><span>Leave this empty unless you have multiple access points with the same SSID and want to select the one with the best signal: Click 'Scan for Networks', 'Show All APs' and select access point.</span></label><br><input id='b' name='b' maxlength='17' autocorrect='off' autocomplete='off' value='{h}' pattern='^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$' placeholder='XX:XX:XX:XX:XX:XX'><br>";
 #define           HTTP_FORM_WIFI_END      HTTP_DIV_END
-static const char HTTP_WIFI_ITEM[]        PROGMEM = "<div><a href='#p' onclick='return {t}(this)' data-ssid='{V}' title='{R}'>{v}</a>{c}<div role='img' aria-label='{r}dBm' title='{r}dBm' class='q q-{q} {i}'></div></div>";
+static const char HTTP_WIFI_ITEM[]        PROGMEM = "<div><a href='#p' onclick='return %c(this)' data-ssid='%s' title='%s'>%s</a>%s<div role='img' aria-label='%ddBm' title='%ddBm' class='q q-%d%s'></div></div>";
 static const char HTTP_FORM_SECT_HEAD[]   PROGMEM = "<div class='is'>";
 #define           HTTP_FORM_SECT_FOOT     HTTP_DIV_END
-static const char HTTP_FORM_WIFI_PH[]     PROGMEM = "placeholder='Leave this and next three empty for DHCP'";
+static const char HTTP_FORM_WIFI_PH[]     PROGMEM = "placeholder='Leave this section empty for DHCP'";
 static const char HTTP_MSG_NONETWORKS[]   PROGMEM = "<div class='msg'>No networks found.</div>";
 static const char HTTP_MSG_SCANFAIL[]     PROGMEM = "<div class='msg D'>Scan failed.<br>Click 'Scan for Networks' to retry.</div>";
-static const char HTTP_MSG_NOSCAN[]       PROGMEM = "<div class='msg'>Device busy, WiFi scan prohibited. Try again later.</div>";
-static const char HTTP_SCAN_LINK[]        PROGMEM = "<form action='/wifi?refresh=1' method='POST' onsubmit='if(confirm(\"This will reload the page, changes are not saved. Proceed?\")){return dbpw(\"wrefr\")}return false;'><button id='wrefr' name='refresh' value='1'>Scan for Networks</button></form>";
-static const char HTTP_ERASE_BUTTON[]     PROGMEM = "<div id='fg' class='c' style='border:2px solid " HTTP_RED ";border-radius:7px'><label><input id='fgn' name='fgn' type='checkbox' style='margin-top:0'>Forget saved WiFi network</label></div>";
-static const char HTTP_SHOWALL[]          PROGMEM = "<div class='c'><button class='s' id='sab' form='saf' type='submit'>Show all</button></div>";
+static const char HTTP_MSG_NOSCAN[]       PROGMEM = "<div class='msg'>Device busy, WiFi scan prohibited.<br>Try again later.</div>";
+static const char HTTP_ERASE_BUTTON[]     PROGMEM = "<div id='fg' class='c' style='border:2px solid " HTTP_RED ";border-radius:7px'><label><input id='fgn' name='fgn' type='checkbox' style='margin-top:0'>Forget saved WiFi connection</label></div>";
+
+static const char HTTP_SCAN_FORM[]        PROGMEM = "<form id='scan' action='/wifi?refresh=1' method='POST' onsubmit='if(confirm(\"This will reload the page, changes are not saved. Proceed?\")){return dbpw(\"wrefr\")}return false;'></form>";
 static const char HTTP_SHOWALL_FORM[]     PROGMEM = "<form id='saf' action='/wifi?showall=1' method='POST' onsubmit='return dbpw(\"sab\")'></form>";
 
 #ifdef WM_CCM
@@ -235,11 +297,7 @@ static const char HTTP_UPLOAD_LINK1[]     PROGMEM = "<a href='https://";
 static const char HTTP_UPLOAD_LINK2[]     PROGMEM = "' style='color:#fff' target=_blank>Update (";
 static const char HTTP_UPLOAD_LINK3[]     PROGMEM = ") available</a></div>";
 static const char HTTP_UPLOAD_LINKA[]     PROGMEM = "' target=_blank>All releases</a></div>";
-static const char HTTP_UPDATE2[]          PROGMEM = "<input type='file' name='update' accept='.bin,application/octet-stream'><br><button id='upbu' type='submit' class='h D'>Update</button></div></form>";
 #ifdef WM_UPLOAD
-static const char HTTP_UPLOADSND1[]       PROGMEM = "'uac' onsubmit=\"uplsub('uacb','upbu');\" onchange=\"uplchg(this,'uacb');\">";
-static const char HTTP_UPLOADSND1A[]      PROGMEM = "<div class='ss c' style='line-height:140%'>Sound pack (";
-static const char HTTP_UPLOADSND2[]       PROGMEM = ".bin) and/or mp3 file upload<br>";
 static const char HTTP_UPLOAD_SLINK1[]    PROGMEM = "<div class='c ba";
 static const char HTTP_UPLOAD_SLINK1A[]   PROGMEM = " bar";
 static const char HTTP_UPLOAD_SLINK1B[]   PROGMEM = " bap";
@@ -247,19 +305,54 @@ static const char HTTP_UPLOAD_SLINK1C[]   PROGMEM = "'>Required sound-pack: ";
 static const char HTTP_UPLOAD_SLINK2[]    PROGMEM = " [";
 static const char HTTP_UPLOAD_SLINK2A[]   PROGMEM = "<b>not</b> ";
 static const char HTTP_UPLOAD_SLINK2B[]   PROGMEM = "partly ";
-static const char HTTP_UPLOAD_SLINK3[]    PROGMEM = "installed]</div>";
-static const char HTTP_UPLOADSND3[]       PROGMEM = "<input type='file' name='upac' multiple accept='.bin,application/octet-stream,.mp3,audio/mpeg'><br><button id='uacb' type='submit' class='h'>Upload</button></div></form>";
-static const char HTTP_UPLOAD_SDMSG[]     PROGMEM = "<br>SD card required for sound upload</div>";
+static const char HTTP_UPLOAD_SLINK3[]    PROGMEM = "installed]";
 #endif
 
-static const char HTTP_UPDATE_FAIL1[]     PROGMEM = "<div class='msg D'><b>Upload failed.</b><br>";
-#ifdef WM_FWPROT
-static const char HTTP_UPDATE_FAILF[]     PROGMEM = "Filename must contain \"" WM_FWPROT "\"";
-#else
-static const char HTTP_UPDATE_FAILF[]     PROGMEM = "";
+static const char HTTP_UPDATE2[]          PROGMEM = "<input type='file' name='update' accept='.bin,application/octet-stream'><br><button id='upbu' type='submit' class='h D'>Update</button></div></form>";
+#ifdef WM_UPLOAD
+static const char HTTP_UPLOADSND1[]       PROGMEM = "'uac' onsubmit=\"uplsub('uacb','upbu');\" onchange=\"uplchg(this,'uacb');\">";
+static const char HTTP_UPLOADSND1A[]      PROGMEM = "<div class='ss c' style='line-height:140%'>mp3 file upload<br>";
+static const char HTTP_UPLOADSND3[]       PROGMEM = "<input type='file' name='upac' multiple accept='.mp3,audio/mpeg'><br><button id='uacb' type='submit' class='h'>Upload</button></div></form>";
+static const char HTTP_UPLOAD_SDMSG[]     PROGMEM = "<br>SD card required for upload</div>";
+static const char HTTP_UPLOAD_SDMSG2[]    PROGMEM = "<br><div class='c ba bar'>SD card required</div></div>";
 #endif
-#define           HTTP_UPDATE_FAIL2       HTTP_DIV_END
-static const char HTTP_UPDATE_SUCCESS[]   PROGMEM = "<div id='lc' class='msg S'><b>Upload complete.</b><br>Device rebooting.</div>";
+
+static const char HTTP_UPDATE_SUCCESS[]   PROGMEM = "<div id='lc' class='msg S'><b>Update complete.</b><br>Device rebooting.";
+#ifdef WM_UPLOAD
+static const char HTTP_UPDATE_SUCCESS_I[] PROGMEM = "<br>Installation will proceed after reboot.";
+#endif
+#define           HTTP_UPDATE_SUCCESS_TL  HTTP_DIV_END
+
+static const char HTTP_UPDATE_FAIL_HD[]   PROGMEM = "<div class='msg D'><b>Update ";
+static const char HTTP_UPDATE_FAIL_CO[]   PROGMEM = "failed.</b><br>";
+static const char HTTP_UPDATE_FAIL_PA[]   PROGMEM = "partially failed.</b><br>";
+#ifdef WM_FWPROT
+#ifdef WM_UPLOAD
+static const char HTTP_UPDATE_FAIL_FN[]   PROGMEM = "Filename must contain \"" WM_FWPROT "\" or \"" WM_FWPROTSP "\"";
+#else
+static const char HTTP_UPDATE_FAIL_FN[]   PROGMEM = "Filename must contain \"" WM_FWPROT "\"";
+#endif
+#else
+static const char HTTP_UPDATE_FAIL_FN[]   PROGMEM = "";
+#endif
+#ifdef WM_UPLOAD
+static const char HTTP_UPDATE_FAIL_SP[]   PROGMEM = "Sound-pack: ";
+static const char HTTP_UPDATE_FAIL_NOSD[] PROGMEM = "Updating requires SD card";
+static const char HTTP_UPDATE_FAIL_OP[]   PROGMEM = "Failed to open file on SD";
+static const char HTTP_UPDATE_FAIL_WE[]   PROGMEM = "Write Error. Check your SD card.";
+#endif
+#define           HTTP_UPDATE_FAIL_TL     HTTP_DIV_END
+
+#ifdef WM_DASH
+static const char HTTP_DASH_DIV[]         PROGMEM = "<div class='c'>";
+static const char HTTP_DASH_BUTTON[]      PROGMEM = "<button class='{c}db' {e}onclick='sx({v},{V})'>{t}</button>";
+static const char HTTP_DASH_PH[]          PROGMEM = "<div class='dbph'></div>";
+static const char HTTP_DASH_HEADLINE[]    PROGMEM = "<div class='dhl'>{t}</div>";
+static const char HTTP_DASH_ERROR[]       PROGMEM = "<div id='dhe' class='dhe'>&#9888;</div>";
+#ifdef WM_DASH_MASTER
+static const char HTTP_DASH_OTHER[]       PROGMEM = "Other Props";
+#endif
+#endif
 
 static const char HTTP_STATUS_HEAD[]      PROGMEM = "<div class='sta'><span class='{c}'>&#x25CF;</span> ";
 #define           HTTP_STATUS_TAIL        HTTP_DIV_END
@@ -285,17 +378,7 @@ static const char HTTP_HL_S[]             PROGMEM = "<div class='hl'>";
 
 static const char HTTP_BSSID_FOOT[]       PROGMEM = " <abbr title='BSSID %s'>&#8505;</abbr>";
 
-
-static const char A_paramsave[]    PROGMEM = "paramsave";
-#ifdef WM_PARAM2
-static const char A_param2save[]   PROGMEM = "param2save";
-#ifdef WM_PARAM3
-static const char A_param3save[]   PROGMEM = "param3save";
-#endif
-#endif
-static const char A_wifisave[]     PROGMEM = "wifisave";
-
-static const char S_titlewifi[]    PROGMEM = "WiFi Configuration";
+static const char S_titlewifi[]           PROGMEM = "WiFi Configuration";
 
 static const char * const S_titleparam[3] PROGMEM = {
     "Settings",
@@ -305,6 +388,10 @@ static const char * const S_titleparam[3] PROGMEM = {
 
 static const char S_titleupd[]     PROGMEM = "Firmware Upload";
 
+#ifdef WM_DASH
+static const char S_titledash[]    PROGMEM = "Dash Board";
+#endif
+
 static const char S_passph[]       PROGMEM = "********";
 static const char S_staticip[]     PROGMEM = "Static IP";
 static const char S_staticgw[]     PROGMEM = "Static gateway";
@@ -313,8 +400,6 @@ static const char S_subnet[]       PROGMEM = "Static subnet mask";
 
 static const char S_brand[]        PROGMEM = "WiFiMgr";
 
-static const char S_GET[]          PROGMEM = "GET";
-static const char S_POST[]         PROGMEM = "POST";
 static const char S_NA[]           PROGMEM = "Unknown";
 
 static const char S_nonprintable[] PROGMEM = "[Non-printable SSID]";
@@ -325,18 +410,26 @@ static const char S_notfound[]     PROGMEM = "404 File not found\n\n\n";
 static const char R_root[]         PROGMEM = "/";
 static const char R_wifi[]         PROGMEM = "/wifi";
 static const char R_wifisave[]     PROGMEM = "/wifisave";
+#define           A_wifisave       R_wifisave
 static const char R_param[]        PROGMEM = "/param";
 static const char R_paramsave[]    PROGMEM = "/paramsave";
+#define           A_paramsave      R_paramsave
 #ifdef WM_PARAM2
 static const char R_param2[]       PROGMEM = "/param2";
 static const char R_param2save[]   PROGMEM = "/param2save";
+#define           A_param2save     R_param2save
 #ifdef WM_PARAM3
 static const char R_param3[]       PROGMEM = "/param3";
 static const char R_param3save[]   PROGMEM = "/param3save";
+#define           A_param3save     R_param3save
 #endif
 #endif
 static const char R_update[]       PROGMEM = "/update";
 static const char R_updatedone[]   PROGMEM = "/u";
+#ifdef WM_DASH
+static const char R_dash[]         PROGMEM = "/dash";
+static const char R_dcmd[]         PROGMEM = "/dc";
+#endif
 
 // Strings
 static const char S_ip[]           PROGMEM = WMS_ip;
@@ -349,7 +442,6 @@ static const char T_v[]            PROGMEM = "{v}"; // @token v
 static const char T_V[]            PROGMEM = "{V}"; // @token v
 static const char T_I[]            PROGMEM = "{I}"; // @token I
 static const char T_i[]            PROGMEM = "{i}"; // @token i
-static const char T_n[]            PROGMEM = "{n}"; // @token n
 static const char T_p[]            PROGMEM = "{p}"; // @token p
 static const char T_t[]            PROGMEM = "{t}"; // @token t
 static const char T_l[]            PROGMEM = "{l}"; // @token l
@@ -378,7 +470,7 @@ static const char * const WIFI_STA_STATUS[] PROGMEM =
     "WL_DISCONNECTED",    // 6
     "WL_STATION_WRONG_PASSWORD" // 7 KLUDGE
 };
-const char * const WIFI_MODES[] PROGMEM = { "NULL", "STA", "AP", "STA+AP" };
+static const char * const WIFI_MODES[] PROGMEM = { "NULL", "STA", "AP", "STA+AP" };
 #endif
 
 #endif  // _WM_STRINGS_EN_H_
